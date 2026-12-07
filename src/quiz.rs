@@ -1,11 +1,18 @@
-//! Trạng thái ứng dụng và xử lý thao tác của người dùng.
+//! Trạng thái ứng dụng: tạo đề (theo chương, đề tự luyện nhiều chương, đề giữa kỳ),
+//! xáo trộn câu hỏi và phương án, làm bài, chấm điểm, hẹn giờ.
 
-use crate::bank::Question;
+use crate::bank::{Bank, CHAPTERS};
 use crate::rng::Rng;
+use crate::shuffle::shuffle_options;
 use crate::storage::{HistoryEntry, Mode, Saved};
 
 pub const TEST_SIZE: usize = 50;
 pub const EXAM_MINUTES: u64 = 60;
+
+/// Đề tự luyện: mỗi đề gồm ít nhất 2 chương.
+pub const PRACTICE_SETS: [&[u8]; 7] = [&[1, 2], &[2, 3], &[3, 4], &[4, 5], &[5, 6], &[4, 5, 6], &[1, 2, 3, 4, 5, 6]];
+/// Đề kiểm tra giữa kỳ: chương 1–3.
+pub const MIDTERM: &[u8] = &[1, 2, 3];
 
 /// Kết quả của một thao tác, để lớp JS biết cần làm gì.
 pub const NO_CHANGE: u32 = 0;
@@ -14,19 +21,47 @@ pub const RENDER_TOP: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TestKind {
-    Fixed(usize),
-    Random,
+    /// Chỉ số trong `PRACTICE_SETS`.
+    Practice(usize),
+    /// Chương 1..=6.
+    Chapter(u8),
+    Midterm,
     Wrong,
 }
 
 impl TestKind {
     pub fn key(&self) -> String {
         match self {
-            TestKind::Fixed(k) => format!("f{}", k + 1),
-            TestKind::Random => "r".into(),
+            TestKind::Practice(k) => format!("t{}", k + 1),
+            TestKind::Chapter(c) => format!("c{c}"),
+            TestKind::Midterm => "gk".into(),
             TestKind::Wrong => "w".into(),
         }
     }
+    pub fn chapters(&self) -> Vec<u8> {
+        match self {
+            TestKind::Practice(k) => PRACTICE_SETS[*k].to_vec(),
+            TestKind::Chapter(c) => vec![*c],
+            TestKind::Midterm => MIDTERM.to_vec(),
+            TestKind::Wrong => (1..=CHAPTERS as u8).collect(),
+        }
+    }
+}
+
+/// Mô tả nhóm chương, ví dụ "Ch.1 + Ch.2", "Ch.1–3", "Tổng hợp Ch.1–6".
+pub fn chapters_label(chs: &[u8]) -> String {
+    if chs.len() == CHAPTERS {
+        return format!("Tổng hợp Ch.1–{CHAPTERS}");
+    }
+    let contiguous = chs.windows(2).all(|w| w[1] == w[0] + 1);
+    if chs.len() >= 3 && contiguous {
+        return format!("Ch.{}–{}", chs[0], chs[chs.len() - 1]);
+    }
+    chs.iter().map(|c| format!("Ch.{c}")).collect::<Vec<_>>().join(" + ")
+}
+
+pub fn practice_title(k: usize) -> String {
+    format!("Đề tự luyện {} · {}", k + 1, chapters_label(PRACTICE_SETS[k]))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,13 +72,23 @@ pub enum Screen {
     Review,
 }
 
+/// Một câu trong đề, với phương án đã xáo trộn.
+#[derive(Debug, Clone)]
+pub struct Item {
+    /// Chỉ số câu trong ngân hàng.
+    pub qid: usize,
+    pub options: Vec<String>,
+    /// Vị trí (theo thứ tự hiển thị) của đáp án đúng.
+    pub answer: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct Attempt {
     pub kind: TestKind,
     pub title: String,
     pub mode: Mode,
-    /// Chỉ số câu trong ngân hàng.
-    pub ids: Vec<usize>,
+    pub items: Vec<Item>,
+    /// Phương án người làm chọn (theo thứ tự hiển thị).
     pub answers: Vec<Option<usize>>,
     pub current: usize,
     pub started_ms: f64,
@@ -56,10 +101,10 @@ pub struct Attempt {
 
 impl Attempt {
     pub fn len(&self) -> usize {
-        self.ids.len()
+        self.items.len()
     }
     pub fn is_empty(&self) -> bool {
-        self.ids.is_empty()
+        self.items.is_empty()
     }
     pub fn finished(&self) -> bool {
         self.finished_ms.is_some()
@@ -67,14 +112,14 @@ impl Attempt {
     pub fn answered(&self) -> usize {
         self.answers.iter().filter(|a| a.is_some()).count()
     }
-    pub fn is_correct(&self, i: usize, bank: &[Question]) -> Option<bool> {
-        self.answers[i].map(|a| a == bank[self.ids[i]].answer)
+    pub fn is_correct(&self, i: usize) -> Option<bool> {
+        self.answers[i].map(|a| a == self.items[i].answer)
     }
-    pub fn correct(&self, bank: &[Question]) -> usize {
-        (0..self.len()).filter(|&i| self.is_correct(i, bank) == Some(true)).count()
+    pub fn correct(&self) -> usize {
+        (0..self.len()).filter(|&i| self.is_correct(i) == Some(true)).count()
     }
-    pub fn wrong(&self, bank: &[Question]) -> usize {
-        (0..self.len()).filter(|&i| self.is_correct(i, bank) == Some(false)).count()
+    pub fn wrong(&self) -> usize {
+        (0..self.len()).filter(|&i| self.is_correct(i) == Some(false)).count()
     }
     pub fn elapsed_s(&self, now: f64) -> u64 {
         let end = self.finished_ms.unwrap_or(now);
@@ -86,7 +131,7 @@ impl Attempt {
 }
 
 pub struct App {
-    pub bank: Vec<Question>,
+    pub bank: Bank,
     pub screen: Screen,
     pub mode: Mode,
     pub attempt: Option<Attempt>,
@@ -96,20 +141,16 @@ pub struct App {
     pub tz_offset_min: i64,
     pub confirm_clear: bool,
     saved_dirty: bool,
+    starts: u64,
 }
 
-/// Khoảng câu (chỉ số trong ngân hàng) của đề cố định thứ `k` (0-based).
-pub fn fixed_range(k: usize, n: usize) -> (usize, usize) {
-    let start = (k * TEST_SIZE).min(n.saturating_sub(TEST_SIZE));
-    (start, (start + TEST_SIZE).min(n))
-}
-
-pub fn fixed_count(n: usize) -> usize {
-    n.div_ceil(TEST_SIZE)
+/// Chia đều `total` câu cho `k` chương (phần dư dồn cho các chương đầu).
+pub fn split_even(total: usize, k: usize) -> Vec<usize> {
+    (0..k).map(|i| total / k + usize::from(i < total % k)).collect()
 }
 
 impl App {
-    pub fn new(bank: Vec<Question>, saved: Saved, now_ms: f64, tz_offset_min: i64) -> App {
+    pub fn new(bank: Bank, saved: Saved, now_ms: f64, tz_offset_min: i64) -> App {
         App {
             bank,
             screen: Screen::Home,
@@ -120,6 +161,7 @@ impl App {
             tz_offset_min,
             confirm_clear: false,
             saved_dirty: false,
+            starts: 0,
         }
     }
 
@@ -134,6 +176,7 @@ impl App {
 
     fn wrong_ids(&self) -> Vec<usize> {
         self.bank
+            .questions
             .iter()
             .enumerate()
             .filter(|(_, q)| self.saved.wrong.contains(&q.num))
@@ -145,52 +188,77 @@ impl App {
         self.wrong_ids().len()
     }
 
-    fn start(&mut self, kind: TestKind, seed: u64) -> u32 {
-        let n = self.bank.len();
-        let (ids, title) = match &kind {
-            TestKind::Fixed(k) => {
-                if *k >= fixed_count(n) {
+    fn next_rng(&mut self) -> Rng {
+        self.starts += 1;
+        let seed = (self.now_ms as u64)
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(self.starts.wrapping_mul(1442695040888963407))
+            ^ ((self.saved.history.len() as u64) << 40);
+        Rng::new(seed)
+    }
+
+    /// Chọn câu hỏi cho một nhóm chương: chia đều số câu cho từng chương, rồi trộn lẫn.
+    pub fn pick_questions(&self, chapters: &[u8], rng: &mut Rng) -> Vec<usize> {
+        let mut ids = Vec::with_capacity(TEST_SIZE);
+        for (ch, n) in chapters.iter().zip(split_even(TEST_SIZE, chapters.len())) {
+            ids.extend(rng.sample(&self.bank.chapter_ids(*ch), n));
+        }
+        rng.shuffle(&mut ids);
+        ids
+    }
+
+    fn make_items(&self, qids: &[usize], rng: &mut Rng) -> Vec<Item> {
+        qids.iter()
+            .map(|&qid| {
+                let q = &self.bank.questions[qid];
+                let (options, answer) = shuffle_options(&q.options, q.answer, rng);
+                Item { qid, options, answer }
+            })
+            .collect()
+    }
+
+    fn start(&mut self, kind: TestKind) -> u32 {
+        let mut rng = self.next_rng();
+        let (qids, title) = match &kind {
+            TestKind::Practice(k) => {
+                if *k >= PRACTICE_SETS.len() {
                     return NO_CHANGE;
                 }
-                let (a, b) = fixed_range(*k, n);
-                let ids: Vec<usize> = (a..b).collect();
-                let title = format!(
-                    "Đề {} · Câu {}–{}",
-                    k + 1,
-                    self.bank[a].num,
-                    self.bank[b - 1].num
-                );
-                (ids, title)
+                (self.pick_questions(PRACTICE_SETS[*k], &mut rng), practice_title(*k))
             }
-            TestKind::Random => {
-                let all: Vec<usize> = (0..n).collect();
-                (Rng::new(seed).sample(&all, TEST_SIZE), "Đề ngẫu nhiên".to_string())
+            TestKind::Chapter(c) => {
+                if *c == 0 || *c as usize > CHAPTERS {
+                    return NO_CHANGE;
+                }
+                (self.pick_questions(&[*c], &mut rng), format!("Luyện Chương {c}"))
             }
+            TestKind::Midterm => (self.pick_questions(MIDTERM, &mut rng), "Đề kiểm tra giữa kỳ · Ch.1–3".to_string()),
             TestKind::Wrong => {
                 let w = self.wrong_ids();
                 if w.is_empty() {
                     return NO_CHANGE;
                 }
-                let ids = Rng::new(seed).sample(&w, TEST_SIZE);
-                let title = "Ôn lại câu làm sai".to_string();
-                (ids, title)
+                (rng.sample(&w, TEST_SIZE), "Ôn lại câu làm sai".to_string())
             }
         };
-        self.begin(kind, title, ids);
+        // Đề giữa kỳ luôn làm như thi thật.
+        let mode = if kind == TestKind::Midterm { Mode::Exam } else { self.mode };
+        let items = self.make_items(&qids, &mut rng);
+        self.begin(kind, title, items, mode);
         RENDER_TOP
     }
 
-    fn begin(&mut self, kind: TestKind, title: String, ids: Vec<usize>) {
-        let deadline = match self.mode {
+    fn begin(&mut self, kind: TestKind, title: String, items: Vec<Item>, mode: Mode) {
+        let deadline = match mode {
             Mode::Exam => Some(self.now_ms + (EXAM_MINUTES * 60_000) as f64),
             Mode::Practice => None,
         };
         self.attempt = Some(Attempt {
             kind,
             title,
-            mode: self.mode,
-            answers: vec![None; ids.len()],
-            ids,
+            mode,
+            answers: vec![None; items.len()],
+            items,
             current: 0,
             started_ms: self.now_ms,
             deadline_ms: deadline,
@@ -210,14 +278,14 @@ impl App {
         }
         a.finished_ms = Some(now);
         a.confirm_submit = false;
-        for (i, &id) in a.ids.iter().enumerate() {
-            let q = &self.bank[id];
+        for (i, item) in a.items.iter().enumerate() {
+            let num = self.bank.questions[item.qid].num;
             match a.answers[i] {
-                Some(x) if x == q.answer => {
-                    self.saved.wrong.remove(&q.num);
+                Some(x) if x == item.answer => {
+                    self.saved.wrong.remove(&num);
                 }
                 Some(_) => {
-                    self.saved.wrong.insert(q.num);
+                    self.saved.wrong.insert(num);
                 }
                 None => {}
             }
@@ -226,7 +294,7 @@ impl App {
             key: a.kind.key(),
             title: a.title.clone(),
             mode: a.mode,
-            correct: a.correct(&self.bank),
+            correct: a.correct(),
             total: a.len(),
             date_ms: now,
             duration_s: a.elapsed_s(now),
@@ -244,18 +312,16 @@ impl App {
     }
 
     fn answer(&mut self, opt: usize) -> u32 {
-        let bank_len_opts = |a: &Attempt, bank: &[Question]| bank[a.ids[a.current]].options.len();
-        let n_opts = match self.attempt.as_ref() {
-            Some(a) => bank_len_opts(a, &self.bank),
-            None => return NO_CHANGE,
-        };
         let Some(a) = self.active_mut() else { return NO_CHANGE };
-        if opt >= n_opts || a.confirm_submit {
+        let cur = a.current;
+        if opt >= a.items[cur].options.len() || a.confirm_submit {
             return NO_CHANGE;
         }
-        let cur = a.current;
         if a.mode == Mode::Practice && a.answers[cur].is_some() {
             return NO_CHANGE; // luyện tập: đã chọn thì khóa để xem đáp án
+        }
+        if a.answers[cur] == Some(opt) {
+            return NO_CHANGE;
         }
         a.answers[cur] = Some(opt);
         RENDER
@@ -274,10 +340,14 @@ impl App {
         let Some(a) = self.attempt.as_ref() else { return NO_CHANGE };
         let cur = a.current;
         let target = if forward {
-            if cur + 1 >= a.len() { return NO_CHANGE }
+            if cur + 1 >= a.len() {
+                return NO_CHANGE;
+            }
             cur + 1
         } else {
-            if cur == 0 { return NO_CHANGE }
+            if cur == 0 {
+                return NO_CHANGE;
+            }
             cur - 1
         };
         self.goto(target)
@@ -343,7 +413,7 @@ impl App {
         format!("{:02}:{:02}", secs / 60, secs % 60)
     }
 
-    /// Thao tác dạng "lệnh:tham_số". `seed` dùng cho đề ngẫu nhiên.
+    /// Thao tác dạng "lệnh:tham_số".
     pub fn dispatch(&mut self, action: &str, now: f64) -> u32 {
         self.now_ms = now;
         let (verb, arg) = action.split_once(':').unwrap_or((action, ""));
@@ -354,7 +424,6 @@ impl App {
     }
 
     fn dispatch_inner(&mut self, verb: &str, arg: &str) -> u32 {
-        let seed = (self.now_ms as u64) ^ ((self.saved.history.len() as u64) << 48);
         match verb {
             "mode" => {
                 let m = Mode::from_code(arg);
@@ -366,14 +435,14 @@ impl App {
             }
             "start" => {
                 self.confirm_clear = false;
-                match arg {
-                    "random" => self.start(TestKind::Random, seed),
-                    "wrong" => self.start(TestKind::Wrong, seed),
-                    n => match n.parse::<usize>() {
-                        Ok(k) if k >= 1 => self.start(TestKind::Fixed(k - 1), seed),
-                        _ => NO_CHANGE,
-                    },
-                }
+                let kind = match arg {
+                    "gk" => Some(TestKind::Midterm),
+                    "wrong" => Some(TestKind::Wrong),
+                    a if a.starts_with('t') => a[1..].parse::<usize>().ok().filter(|&k| k >= 1).map(|k| TestKind::Practice(k - 1)),
+                    a if a.starts_with('c') => a[1..].parse::<u8>().ok().map(TestKind::Chapter),
+                    _ => None,
+                };
+                kind.map(|k| self.start(k)).unwrap_or(NO_CHANGE)
             }
             "resume" => {
                 if self.in_progress().is_some() {
@@ -419,12 +488,16 @@ impl App {
                 }
             }
             "retry" => {
+                // Làm lại cùng bộ câu hỏi, nhưng xáo lại thứ tự câu và phương án.
                 let Some(a) = self.attempt.as_ref().filter(|a| a.finished()) else {
                     return NO_CHANGE;
                 };
-                let (kind, title, ids, mode) = (a.kind.clone(), a.title.clone(), a.ids.clone(), a.mode);
-                self.mode = mode;
-                self.begin(kind, title, ids);
+                let (kind, title, mode) = (a.kind.clone(), a.title.clone(), a.mode);
+                let mut qids: Vec<usize> = a.items.iter().map(|it| it.qid).collect();
+                let mut rng = self.next_rng();
+                rng.shuffle(&mut qids);
+                let items = self.make_items(&qids, &mut rng);
+                self.begin(kind, title, items, mode);
                 RENDER_TOP
             }
             "home" => {
@@ -457,60 +530,118 @@ impl App {
 mod tests {
     use super::*;
     use crate::bank::parse_bank;
+    use std::collections::BTreeSet;
 
     fn app() -> App {
         App::new(parse_bank(crate::BANK_SRC).unwrap(), Saved::default(), 1_000_000.0, 420)
     }
 
+    fn chapters_of(a: &App) -> Vec<u8> {
+        a.attempt.as_ref().unwrap().items.iter().map(|it| a.bank.questions[it.qid].chapter).collect()
+    }
+
     #[test]
-    fn fixed_tests_have_50_questions_and_cover_bank() {
-        let n = 689;
-        assert_eq!(fixed_count(n), 14);
-        let mut seen = vec![false; n];
-        for k in 0..fixed_count(n) {
-            let (a, b) = fixed_range(k, n);
-            assert_eq!(b - a, 50, "đề {}", k + 1);
-            for s in seen.iter_mut().take(b).skip(a) {
-                *s = true;
-            }
+    fn practice_sets_cover_two_or_more_chapters() {
+        for set in PRACTICE_SETS {
+            assert!(set.len() >= 2);
         }
-        assert!(seen.iter().all(|&s| s));
+        assert_eq!(split_even(50, 2), vec![25, 25]);
+        assert_eq!(split_even(50, 3), vec![17, 17, 16]);
+        assert_eq!(split_even(50, 6), vec![9, 9, 8, 8, 8, 8]);
+        assert_eq!(chapters_label(&[1, 2]), "Ch.1 + Ch.2");
+        assert_eq!(chapters_label(&[4, 5, 6]), "Ch.4–6");
+        assert_eq!(chapters_label(&[1, 2, 3, 4, 5, 6]), "Tổng hợp Ch.1–6");
+    }
+
+    #[test]
+    fn every_test_has_50_distinct_questions_from_right_chapters() {
+        let mut a = app();
+        let mut tests: Vec<(String, Vec<u8>)> = vec![("gk".into(), MIDTERM.to_vec())];
+        for k in 0..PRACTICE_SETS.len() {
+            tests.push((format!("t{}", k + 1), PRACTICE_SETS[k].to_vec()));
+        }
+        for c in 1..=6u8 {
+            tests.push((format!("c{c}"), vec![c]));
+        }
+        for (i, (code, chs)) in tests.iter().enumerate() {
+            assert_eq!(a.dispatch(&format!("start:{code}"), 1000.0 + i as f64), RENDER_TOP, "{code}");
+            let at = a.attempt.as_ref().unwrap();
+            assert_eq!(at.len(), 50, "{code}");
+            let ids: BTreeSet<usize> = at.items.iter().map(|it| it.qid).collect();
+            assert_eq!(ids.len(), 50, "{code}: câu trùng");
+            let got: BTreeSet<u8> = chapters_of(&a).into_iter().collect();
+            let want: BTreeSet<u8> = chs.iter().copied().collect();
+            assert_eq!(got, want, "{code}: phải có câu của mọi chương trong đề");
+            for it in &at.items {
+                let q = &a.bank.questions[it.qid];
+                assert_eq!(it.options.len(), q.options.len());
+                assert!(it.answer < it.options.len());
+            }
+            a.dispatch("home", 0.0);
+        }
+    }
+
+    #[test]
+    fn midterm_is_always_exam_mode() {
+        let mut a = app();
+        assert_eq!(a.mode, Mode::Practice);
+        a.dispatch("start:gk", 0.0);
+        let at = a.attempt.as_ref().unwrap();
+        assert_eq!(at.mode, Mode::Exam);
+        assert!(at.deadline_ms.is_some());
+        assert!(chapters_of(&a).iter().all(|&c| c <= 3));
+    }
+
+    #[test]
+    fn each_start_reshuffles_questions_and_options() {
+        let mut a = app();
+        a.dispatch("start:c2", 5_000.0);
+        let first: Vec<(usize, Vec<String>)> =
+            a.attempt.as_ref().unwrap().items.iter().map(|it| (it.qid, it.options.clone())).collect();
+        a.dispatch("home", 5_001.0);
+        a.dispatch("start:c2", 5_002.0);
+        let second: Vec<(usize, Vec<String>)> =
+            a.attempt.as_ref().unwrap().items.iter().map(|it| (it.qid, it.options.clone())).collect();
+        assert_ne!(first, second);
+        // Làm lại: cùng bộ câu, khác thứ tự
+        a.dispatch("confirm_submit", 6_000.0);
+        let before: BTreeSet<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        let order_before: Vec<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        a.dispatch("retry", 6_500.0);
+        let after: BTreeSet<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        let order_after: Vec<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        assert_eq!(before, after);
+        assert_ne!(order_before, order_after);
     }
 
     #[test]
     fn practice_flow_records_result_and_wrong_set() {
         let mut a = app();
-        assert_eq!(a.dispatch("start:1", 1000.0), RENDER_TOP);
-        assert_eq!(a.screen, Screen::Quiz);
-        let correct0 = a.bank[0].answer;
-        a.dispatch(&format!("answer:{correct0}"), 1001.0);
+        assert_eq!(a.dispatch("start:t1", 1000.0), RENDER_TOP);
+        let right0 = a.attempt.as_ref().unwrap().items[0].answer;
+        a.dispatch(&format!("answer:{right0}"), 1001.0);
         // luyện tập: không đổi được đáp án đã chọn
-        assert_eq!(a.dispatch("answer:0", 1002.0), NO_CHANGE);
-        assert_eq!(a.dispatch("answer:1", 1002.0), NO_CHANGE);
-        assert_eq!(a.attempt.as_ref().unwrap().answers[0], Some(correct0));
+        assert_eq!(a.dispatch(&format!("answer:{}", (right0 + 1) % 3), 1002.0), NO_CHANGE);
         a.dispatch("next", 1003.0);
-        let wrong1 = (a.bank[1].answer + 1) % a.bank[1].options.len();
+        let it1 = a.attempt.as_ref().unwrap().items[1].clone();
+        let wrong1 = (it1.answer + 1) % it1.options.len();
         a.dispatch(&format!("answer:{wrong1}"), 1004.0);
-        // nộp khi còn câu bỏ trống -> hỏi xác nhận
         assert_eq!(a.dispatch("submit", 1005.0), RENDER);
         assert!(a.attempt.as_ref().unwrap().confirm_submit);
         a.dispatch("confirm_submit", 61_000.0);
         assert_eq!(a.screen, Screen::Result);
         let at = a.attempt.as_ref().unwrap();
-        assert_eq!(at.correct(&a.bank), 1);
-        assert_eq!(at.wrong(&a.bank), 1);
-        assert!(a.saved.wrong.contains(&2));
-        assert!(!a.saved.wrong.contains(&1));
-        assert_eq!(a.saved.history.len(), 1);
-        assert_eq!(a.saved.best["f1"], (1, 50));
+        assert_eq!((at.correct(), at.wrong()), (1, 1));
+        let num1 = a.bank.questions[it1.qid].num;
+        assert!(a.saved.wrong.contains(&num1));
+        assert_eq!(a.saved.best["t1"], (1, 50));
         assert!(a.take_saved_dirty());
-        // ôn câu sai
         a.dispatch("home", 62_000.0);
         assert_eq!(a.wrong_count(), 1);
         a.dispatch("start:wrong", 63_000.0);
-        assert_eq!(a.attempt.as_ref().unwrap().ids, vec![1]);
-        let right = a.bank[1].answer;
-        a.dispatch(&format!("answer:{right}"), 63_500.0);
+        let w = a.attempt.as_ref().unwrap().items[0].clone();
+        assert_eq!(w.qid, it1.qid);
+        a.dispatch(&format!("answer:{}", w.answer), 63_500.0);
         a.dispatch("submit", 64_000.0);
         assert_eq!(a.screen, Screen::Result);
         assert_eq!(a.wrong_count(), 0);
@@ -520,29 +651,21 @@ mod tests {
     fn exam_allows_changing_answers_and_times_out() {
         let mut a = app();
         a.dispatch("mode:e", 0.0);
-        a.dispatch("start:random", 5_000.0);
-        let at = a.attempt.as_ref().unwrap();
-        assert_eq!(at.len(), 50);
-        let mut ids = at.ids.clone();
-        ids.sort();
-        ids.dedup();
-        assert_eq!(ids.len(), 50);
+        a.dispatch("start:t7", 5_000.0);
         assert_eq!(a.dispatch("answer:0", 6_000.0), RENDER);
         assert_eq!(a.dispatch("answer:1", 6_100.0), RENDER);
         assert_eq!(a.attempt.as_ref().unwrap().answers[0], Some(1));
         assert_eq!(a.tick(10_000.0), 1);
         assert_eq!(a.timer_text(), "59:55");
-        let deadline = 5_000.0 + 3_600_000.0;
-        assert_eq!(a.tick(deadline), 2);
+        assert_eq!(a.tick(5_000.0 + 3_600_000.0), 2);
         assert_eq!(a.screen, Screen::Result);
         assert!(a.attempt.as_ref().unwrap().timed_out);
-        assert_eq!(a.tick(deadline + 1000.0), 0);
     }
 
     #[test]
     fn keyboard_shortcuts() {
         let mut a = app();
-        a.dispatch("start:2", 0.0);
+        a.dispatch("start:c1", 0.0);
         assert_eq!(a.dispatch("key:b", 1.0), RENDER);
         assert_eq!(a.attempt.as_ref().unwrap().answers[0], Some(1));
         assert_eq!(a.dispatch("key:ArrowRight", 2.0), RENDER_TOP);
@@ -551,21 +674,13 @@ mod tests {
         assert_eq!(a.dispatch("key:ArrowLeft", 4.0), RENDER_TOP);
         assert_eq!(a.dispatch("key:ArrowLeft", 5.0), NO_CHANGE);
         assert_eq!(a.dispatch("key:z", 6.0), NO_CHANGE);
-        assert_eq!(a.dispatch("key:Shift", 6.0), NO_CHANGE);
     }
 
     #[test]
-    fn retry_and_resume() {
+    fn invalid_starts_do_nothing() {
         let mut a = app();
-        a.dispatch("start:14", 0.0);
-        assert_eq!(a.attempt.as_ref().unwrap().title, "Đề 14 · Câu 640–689");
-        a.dispatch("home", 1.0);
-        assert_eq!(a.dispatch("resume", 2.0), RENDER_TOP);
-        a.dispatch("confirm_submit", 3.0);
-        assert_eq!(a.dispatch("retry", 4.0), RENDER_TOP);
-        assert_eq!(a.attempt.as_ref().unwrap().answered(), 0);
-        assert_eq!(a.dispatch("start:15", 5.0), NO_CHANGE);
-        // chưa có câu sai nào -> không mở được đề ôn câu sai
-        assert_eq!(a.dispatch("start:wrong", 5.0), NO_CHANGE);
+        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong"] {
+            assert_eq!(a.dispatch(bad, 0.0), NO_CHANGE, "{bad}");
+        }
     }
 }

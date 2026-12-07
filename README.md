@@ -6,22 +6,26 @@
 
 ## Tính năng
 
-- **689 câu hỏi** có đáp án, chia thành **14 đề cố định, mỗi đề 50 câu** (Đề 14 lấy câu 640–689 để đủ 50 câu).
-- **Đề ngẫu nhiên**: bốc 50 câu bất kỳ từ toàn bộ ngân hàng, mỗi lần một đề khác.
-- **Ôn câu làm sai**: tự gom các câu bạn từng làm sai; làm đúng thì câu được gỡ khỏi danh sách.
-- Hai chế độ:
-  - **Luyện tập**: chọn xong thấy ngay đúng/sai và đáp án đúng.
-  - **Thi thử**: 60 phút cho 50 câu, được đổi đáp án, chấm điểm khi nộp hoặc khi hết giờ.
-- Chấm **thang điểm 10**, xem lại toàn bộ bài hoặc chỉ các câu sai/bỏ trống.
-- Lưu **lịch sử làm bài** và **điểm cao nhất từng đề** ngay trên trình duyệt (localStorage), không cần tài khoản.
-- Phím tắt: `1`–`4` hoặc `a`–`d` để chọn, `←` `→` để chuyển câu. Dùng tốt trên điện thoại.
+- **999 câu hỏi** sắp theo **6 chương** của giáo trình Kinh tế chính trị Mác – Lênin (Bộ GD&ĐT, 2021):
+  689 câu từ bộ “689 câu KTCT” có đáp án khoanh sẵn + 310 câu soạn bổ sung từ tài liệu tóm tắt môn học
+  (trong đó 50 câu tính toán c, v, m, m', p', lợi tức, địa tô, lượng tiền lưu thông… có đáp án tính bằng code).
+- **Đề tự luyện** (mỗi đề gồm từ 2 chương trở lên, số câu chia đều cho các chương):
+  Ch.1+2, Ch.2+3, Ch.3+4, Ch.4+5, Ch.5+6, Ch.4–6, Tổng hợp Ch.1–6.
+- **Đề kiểm tra giữa kỳ**: Chương 1–3, 50 câu, làm như thi thật (60 phút).
+- **Luyện theo chương**: mỗi lượt 50 câu của một chương.
+- **Xáo trộn mỗi lần làm**: bốc câu ngẫu nhiên, đảo thứ tự câu và thứ tự đáp án. Phương án dạng
+  “Cả a và c” được giữ vị trí và tự đổi chữ cái cho khớp với thứ tự mới.
+- **Ôn câu làm sai**: tự gom các câu từng làm sai; làm đúng thì câu được gỡ khỏi danh sách.
+- Hai chế độ **Luyện tập** (thấy đáp án ngay) và **Thi thử** (60 phút, chấm khi nộp).
+- Chấm **thang điểm 10**, bảng kết quả **theo chương** (Tốt / Khá / Cần ôn), lịch sử và điểm cao nhất lưu trên trình duyệt.
 
 ## Cấu trúc
 
 ```
 data/questions.txt   Ngân hàng câu hỏi (văn bản thuần, dễ sửa)
 src/bank.rs          Đọc & kiểm tra ngân hàng câu hỏi
-src/quiz.rs          Trạng thái ứng dụng: tạo đề, làm bài, chấm điểm, hẹn giờ
+src/quiz.rs          Trạng thái ứng dụng: tạo đề theo chương, làm bài, chấm điểm, hẹn giờ
+src/shuffle.rs       Xáo trộn phương án (giữ đúng các phương án “Cả a và c”)
 src/storage.rs       Lưu/đọc lịch sử, điểm cao nhất, danh sách câu sai
 src/view.rs          Sinh giao diện HTML
 src/rng.rs           Bộ sinh số ngẫu nhiên (SplitMix64)
@@ -49,7 +53,9 @@ Mỗi lần đẩy lên nhánh `main`, GitHub Actions tự kiểm thử, biên d
 Mở `data/questions.txt`. Mỗi câu có dạng:
 
 ```
-Câu 690. Nội dung câu hỏi?
+@chuong 3 Giá trị thặng dư trong nền kinh tế thị trường
+@nguon bo-sung
+Câu 1000. Nội dung câu hỏi?
 a. Phương án a
 *b. Phương án đúng (đánh dấu * ở đầu dòng)
 c. Phương án c
@@ -60,4 +66,4 @@ Các câu cách nhau bởi một dòng trống. Lệnh `cargo test` sẽ báo l�
 
 ## Nguồn câu hỏi
 
-Câu hỏi và đáp án lấy từ tài liệu “KTCT 689 câu (đã khoanh đáp án)”. Tài liệu gốc ghi rõ đây là hệ thống câu hỏi theo **chương trình KTCT cũ**, đáp ứng khoảng 60% kiến thức — hãy dùng song song với giáo trình Kinh tế chính trị Mác – Lênin hiện hành của Bộ GD&ĐT, và đối chiếu giáo trình khi thấy đáp án nào đáng ngờ.
+689 câu lấy từ tài liệu “KTCT 689 câu (đã khoanh đáp án)” — tài liệu gốc ghi rõ đây là câu hỏi theo **chương trình KTCT cũ**; các câu này đã được xếp vào chương gần nhất của giáo trình mới. 310 câu còn lại (đánh dấu “Bổ sung” trong ứng dụng) được soạn dựa trên tài liệu tóm tắt môn học theo giáo trình Bộ GD&ĐT (2021). Hãy đối chiếu giáo trình khi thấy đáp án nào đáng ngờ.

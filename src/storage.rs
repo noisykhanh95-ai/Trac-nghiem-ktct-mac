@@ -56,7 +56,7 @@ fn clean(s: &str) -> String {
 
 impl Saved {
     pub fn serialize(&self) -> String {
-        let mut s = String::from("ktct-v1\n");
+        let mut s = String::from("ktct-v2\n");
         let wrong: Vec<String> = self.wrong.iter().map(|n| n.to_string()).collect();
         s.push_str(&format!("wrong:{}\n", wrong.join(",")));
         for (k, (c, t)) in &self.best {
@@ -81,7 +81,7 @@ impl Saved {
     pub fn parse(src: &str) -> Saved {
         let mut saved = Saved::default();
         let mut lines = src.lines();
-        if lines.next() != Some("ktct-v1") {
+        if lines.next() != Some("ktct-v2") {
             return saved;
         }
         for line in lines {
@@ -126,7 +126,7 @@ impl Saved {
             Some(&(c, t)) => entry.correct * t > c * entry.total,
             None => true,
         };
-        if better && entry.key.starts_with('f') {
+        if better && entry.key != "w" {
             self.best.insert(entry.key.clone(), (entry.correct, entry.total));
         }
         self.history.push(entry);
@@ -145,7 +145,7 @@ mod tests {
         let mut s = Saved::default();
         s.wrong.extend([3, 17, 600]);
         s.record(HistoryEntry {
-            key: "f2".into(),
+            key: "t2".into(),
             title: "Đề 2 | câu 51–100".into(),
             mode: Mode::Exam,
             correct: 41,
@@ -156,7 +156,7 @@ mod tests {
         let text = s.serialize();
         let back = Saved::parse(&text);
         assert_eq!(back.wrong, s.wrong);
-        assert_eq!(back.best.get("f2"), Some(&(41, 50)));
+        assert_eq!(back.best.get("t2"), Some(&(41, 50)));
         assert_eq!(back.history.len(), 1);
         assert_eq!(back.history[0].title, "Đề 2   câu 51–100");
         assert_eq!(back.history[0].mode, Mode::Exam);
@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn garbage_is_ignored() {
         assert_eq!(Saved::parse("rác"), Saved::default());
-        let s = Saved::parse("ktct-v1\nwrong:1,x,3\nh:bad\nbest:f1|a|b\n");
+        let s = Saved::parse("ktct-v2\nwrong:1,x,3\nh:bad\nbest:t1|a|b\n");
         assert_eq!(s.wrong.len(), 2);
         assert!(s.history.is_empty() && s.best.is_empty());
     }
@@ -174,7 +174,7 @@ mod tests {
     fn best_keeps_highest() {
         let mut s = Saved::default();
         let mk = |c| HistoryEntry {
-            key: "f1".into(),
+            key: "c1".into(),
             title: "Đề 1".into(),
             mode: Mode::Practice,
             correct: c,
@@ -185,7 +185,7 @@ mod tests {
         s.record(mk(30));
         s.record(mk(45));
         s.record(mk(20));
-        assert_eq!(s.best["f1"], (45, 50));
+        assert_eq!(s.best["c1"], (45, 50));
         assert_eq!(s.history.len(), 3);
     }
 }

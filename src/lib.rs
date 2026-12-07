@@ -6,6 +6,7 @@
 pub mod bank;
 pub mod quiz;
 pub mod rng;
+pub mod shuffle;
 pub mod storage;
 pub mod view;
 
@@ -134,10 +135,10 @@ mod tests {
     #[test]
     fn ffi_roundtrip() {
         let (p, l) = send("");
-        assert!(unsafe { app_init(p, l, 0.0, 420.0) } >= 689);
+        assert!(unsafe { app_init(p, l, 0.0, 420.0) } >= 999);
         app_view();
         assert!(out().contains("Tự luyện đề"));
-        let (p, l) = send("start:3");
+        let (p, l) = send("start:t3");
         assert_eq!(unsafe { app_dispatch(p, l, 10.0) }, quiz::RENDER_TOP);
         assert_eq!(app_tick(1_010.0), 1);
         app_timer_text();
@@ -145,7 +146,7 @@ mod tests {
         let (p, l) = send("confirm_submit");
         unsafe { app_dispatch(p, l, 20.0) };
         assert_eq!(app_storage(), 1);
-        assert!(out().starts_with("ktct-v1"));
+        assert!(out().starts_with("ktct-v2"));
         assert_eq!(app_storage(), 0);
     }
 }

@@ -12,26 +12,28 @@ fn main() {
     let save = |name: &str, app: &App| std::fs::write(format!("{out}/{name}.html"), page(&render(app))).unwrap();
     let t0 = 1_796_631_240_000.0;
     let mut app = App::new(parse_bank(BANK_SRC).unwrap(), Saved::default(), t0, 420);
-    // tạo chút lịch sử
-    for (k, n) in [(1, 41), (2, 28)] {
-        app.dispatch(&format!("start:{k}"), t0);
-        for i in 0..n { let a = app.bank[app.attempt.as_ref().unwrap().ids[i]].answer; app.dispatch(&format!("goto:{i}"), t0); app.dispatch(&format!("answer:{a}"), t0); }
-        for i in n..50 { app.dispatch(&format!("goto:{i}"), t0); app.dispatch("answer:0", t0); }
+    for (code, n) in [("t1", 41), ("c3", 28)] {
+        app.dispatch(&format!("start:{code}"), t0);
+        for i in 0..50 {
+            let it = app.attempt.as_ref().unwrap().items[i].clone();
+            let pick = if i < n { it.answer } else { (it.answer + 1) % it.options.len() };
+            app.dispatch(&format!("goto:{i}"), t0);
+            app.dispatch(&format!("answer:{pick}"), t0);
+        }
         app.dispatch("submit", t0 + 1_500_000.0);
-        app.dispatch("confirm_submit", t0 + 1_500_000.0);
     }
     app.dispatch("home", t0);
     save("home", &app);
-    app.dispatch("start:3", t0);
-    app.dispatch("answer:0", t0 + 1000.0);
-    app.dispatch("next", t0); app.dispatch("next", t0);
-    let a = app.bank[app.attempt.as_ref().unwrap().ids[2]].answer;
-    app.dispatch(&format!("answer:{}", (a + 1) % 4), t0 + 65_000.0);
+    app.dispatch("start:t2", t0);
+    // tìm một câu có phương án "Cả ..." để xem
+    let idx = (0..50).find(|&i| app.attempt.as_ref().unwrap().items[i].options.iter().any(|o| o.starts_with("Cả "))).unwrap_or(0);
+    app.dispatch(&format!("goto:{idx}"), t0);
+    let it = app.attempt.as_ref().unwrap().items[idx].clone();
+    app.dispatch(&format!("answer:{}", (it.answer + 1) % it.options.len()), t0 + 65_000.0);
     app.tick(t0 + 125_000.0);
     save("practice", &app);
     app.dispatch("home", t0);
-    app.dispatch("mode:e", t0);
-    app.dispatch("start:random", t0);
+    app.dispatch("start:gk", t0);
     for i in 0..7 { app.dispatch(&format!("goto:{i}"), t0); app.dispatch("answer:1", t0); }
     app.tick(t0 + 754_000.0);
     save("exam", &app);

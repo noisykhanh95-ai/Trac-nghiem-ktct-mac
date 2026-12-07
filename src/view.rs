@@ -1,7 +1,7 @@
 //! Sinh giao diện HTML từ trạng thái ứng dụng. JS chỉ gắn chuỗi này vào trang.
 
-use crate::bank::Question;
-use crate::quiz::{fixed_count, fixed_range, App, Attempt, Screen, EXAM_MINUTES, TEST_SIZE};
+use crate::bank::CHAPTERS;
+use crate::quiz::{chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, TEST_SIZE};
 use crate::storage::Mode;
 use std::fmt::Write;
 
@@ -78,20 +78,11 @@ pub fn render(app: &App) -> String {
     let mut h = String::with_capacity(16 * 1024);
     header(app, &mut h);
     h.push_str("<main class=\"wrap\">");
-    match app.screen {
-        Screen::Home => home(app, &mut h),
-        Screen::Quiz => match app.attempt.as_ref() {
-            Some(a) => quiz(app, a, &mut h),
-            None => home(app, &mut h),
-        },
-        Screen::Result => match app.attempt.as_ref() {
-            Some(a) => result(app, a, &mut h),
-            None => home(app, &mut h),
-        },
-        Screen::Review => match app.attempt.as_ref() {
-            Some(a) => review(app, a, &mut h),
-            None => home(app, &mut h),
-        },
+    match (app.screen, app.attempt.as_ref()) {
+        (Screen::Quiz, Some(a)) => quiz(app, a, &mut h),
+        (Screen::Result, Some(a)) => result(app, a, &mut h),
+        (Screen::Review, Some(a)) => review(app, a, &mut h),
+        _ => home(app, &mut h),
     }
     h.push_str("</main>");
     footer(app, &mut h);
@@ -104,35 +95,51 @@ fn header(app: &App, h: &mut String) {
         "<header class=\"topbar\"><div class=\"wrap topbar-in\">\
          <button class=\"brand\" data-act=\"home\" title=\"Về trang chủ\">\
          <span class=\"brand-mark\">KTCT</span>\
-         <span class=\"brand-text\"><b>Trắc nghiệm Kinh tế chính trị</b><small>Mác – Lênin · {} câu hỏi</small></span>\
+         <span class=\"brand-text\"><b>Trắc nghiệm Kinh tế chính trị</b><small>Mác – Lênin · {} câu hỏi · 6 chương</small></span>\
          </button></div></header>",
         app.bank.len()
     );
 }
 
 fn footer(app: &App, h: &mut String) {
+    let added = app.bank.questions.iter().filter(|q| q.added).count();
     let _ = write!(
         h,
-        "<footer class=\"foot wrap\"><p>Ngân hàng {} câu lấy từ bộ “689 câu KTCT” có đáp án khoanh sẵn \
-         (theo chương trình cũ). Đáp án hiển thị đúng như tài liệu gốc — nếu thấy câu nào nghi sai, \
-         hãy đối chiếu giáo trình.</p></footer>",
-        app.bank.len()
+        "<footer class=\"foot wrap\"><p>Ngân hàng {} câu, sắp theo 6 chương của giáo trình Kinh tế chính trị Mác – Lênin (Bộ GD&amp;ĐT): \
+         {} câu lấy từ bộ “689 câu KTCT” có đáp án khoanh sẵn và {} câu soạn bổ sung từ tài liệu tóm tắt môn học. \
+         Đáp án theo tài liệu gốc — nếu thấy câu nào nghi sai, hãy đối chiếu giáo trình.</p></footer>",
+        app.bank.len(),
+        app.bank.len() - added,
+        added
     );
 }
 
+fn best_badge(app: &App, key: &str) -> String {
+    match app.saved.best.get(key) {
+        Some(&(c, t)) => format!(
+            "<span class=\"badge{}\">Cao nhất {} đ</span>",
+            if c * 10 >= t * 8 {
+                " good"
+            } else if c * 10 >= t * 5 {
+                ""
+            } else {
+                " low"
+            },
+            score10(c, t)
+        ),
+        None => "<span class=\"badge muted\">Chưa làm</span>".into(),
+    }
+}
+
 fn home(app: &App, h: &mut String) {
-    let n = app.bank.len();
     h.push_str("<section class=\"hero\"><h1>Tự luyện đề trắc nghiệm KTCT Mác – Lênin</h1>");
     let _ = write!(
         h,
-        "<p class=\"lead\">{} câu hỏi, chia thành {} đề cố định, mỗi đề {} câu. \
-         Chọn chế độ, rồi chọn đề để bắt đầu.</p>",
-        n,
-        fixed_count(n),
+        "<p class=\"lead\">{} câu hỏi theo 6 chương. Mỗi đề {} câu; <b>mỗi lần mở đề, câu hỏi và thứ tự đáp án đều được xáo trộn</b>.</p>",
+        app.bank.len(),
         TEST_SIZE
     );
 
-    // Chọn chế độ
     let pr = app.mode == Mode::Practice;
     let _ = write!(
         h,
@@ -161,39 +168,56 @@ fn home(app: &App, h: &mut String) {
         );
     }
 
-    h.push_str("<h2 class=\"sec\">Đề theo thứ tự ngân hàng</h2><div class=\"grid\">");
-    for k in 0..fixed_count(n) {
-        let (a, b) = fixed_range(k, n);
-        let best = app.saved.best.get(&format!("f{}", k + 1));
-        let badge = match best {
-            Some(&(c, t)) => format!(
-                "<span class=\"badge{}\">Cao nhất {} đ</span>",
-                if c * 10 >= t * 8 { " good" } else if c * 10 >= t * 5 { "" } else { " low" },
-                score10(c, t)
-            ),
-            None => "<span class=\"badge muted\">Chưa làm</span>".into(),
-        };
+    // Đề giữa kỳ
+    let _ = write!(
+        h,
+        "<h2 class=\"sec\">Đề kiểm tra giữa kỳ</h2>\
+         <button class=\"card wide exam-card\" data-act=\"start:gk\"><span class=\"exam-top\"><b>Kiểm tra giữa kỳ · {}</b>{}</span>\
+         <span>{} câu chia đều cho Chương 1, 2, 3 · làm như thi thật: {} phút, chấm điểm khi nộp bài.</span></button>",
+        chapters_label(MIDTERM),
+        best_badge(app, "gk"),
+        TEST_SIZE,
+        EXAM_MINUTES
+    );
+
+    // Đề tự luyện nhiều chương
+    h.push_str("<h2 class=\"sec\">Đề tự luyện <small>mỗi đề gồm từ 2 chương trở lên</small></h2><div class=\"grid sets\">");
+    for (k, set) in PRACTICE_SETS.iter().enumerate() {
+        let per: Vec<String> = crate::quiz::split_even(TEST_SIZE, set.len())
+            .iter()
+            .zip(set.iter())
+            .map(|(n, c)| format!("{n} câu Ch.{c}"))
+            .collect();
         let _ = write!(
             h,
-            "<button class=\"card test\" data-act=\"start:{}\"><span class=\"t-num\">Đề {}</span>\
-             <span class=\"t-range\">Câu {}–{}</span>{}</button>",
+            "<button class=\"card test\" data-act=\"start:t{}\"><span class=\"t-num\">Đề {}</span>\
+             <span class=\"t-range\">{}</span><span class=\"t-mix\">{}</span>{}</button>",
             k + 1,
             k + 1,
-            app.bank[a].num,
-            app.bank[b - 1].num,
-            badge
+            chapters_label(set),
+            per.join(" · "),
+            best_badge(app, &format!("t{}", k + 1))
+        );
+    }
+    h.push_str("</div>");
+
+    // Luyện theo chương
+    h.push_str("<h2 class=\"sec\">Luyện theo chương</h2><div class=\"grid chapters\">");
+    for ch in 1..=CHAPTERS as u8 {
+        let _ = write!(
+            h,
+            "<button class=\"card chap\" data-act=\"start:c{ch}\"><span class=\"t-num\">Chương {ch}</span>\
+             <span class=\"t-title\">{}</span><span class=\"t-range\">{} câu trong ngân hàng · mỗi lượt {} câu</span>{}</button>",
+            esc(app.bank.chapter_title(ch)),
+            app.bank.chapter_ids(ch).len(),
+            TEST_SIZE,
+            best_badge(app, &format!("c{ch}"))
         );
     }
     h.push_str("</div>");
 
     let wc = app.wrong_count();
-    h.push_str("<h2 class=\"sec\">Đề tổng hợp</h2><div class=\"grid two\">");
-    let _ = write!(
-        h,
-        "<button class=\"card wide\" data-act=\"start:random\"><b>Đề ngẫu nhiên</b>\
-         <span>{} câu bốc ngẫu nhiên từ toàn bộ {} câu — mỗi lần một đề khác</span></button>",
-        TEST_SIZE, n
-    );
+    h.push_str("<h2 class=\"sec\">Ôn tập</h2>");
     if wc > 0 {
         let _ = write!(
             h,
@@ -207,7 +231,6 @@ fn home(app: &App, h: &mut String) {
              <span>Chưa có câu sai nào. Làm một đề, các câu sai sẽ được gom vào đây.</span></div>",
         );
     }
-    h.push_str("</div>");
 
     history(app, h);
 }
@@ -247,15 +270,15 @@ fn history(app: &App, h: &mut String) {
     }
 }
 
-fn option_list(q: &Question, chosen: Option<usize>, reveal: bool, clickable: bool, h: &mut String) {
+fn option_list(item: &Item, chosen: Option<usize>, reveal: bool, clickable: bool, h: &mut String) {
     h.push_str("<ol class=\"opts\">");
-    for (i, text) in q.options.iter().enumerate() {
+    for (i, text) in item.options.iter().enumerate() {
         let mut cls = String::from("opt");
         if chosen == Some(i) {
             cls.push_str(" chosen");
         }
         if reveal {
-            if i == q.answer {
+            if i == item.answer {
                 cls.push_str(" right");
             } else if chosen == Some(i) {
                 cls.push_str(" wrong");
@@ -284,9 +307,20 @@ fn option_list(q: &Question, chosen: Option<usize>, reveal: bool, clickable: boo
     h.push_str("</ol>");
 }
 
+fn question_tags(app: &App, item: &Item) -> String {
+    let q = &app.bank.questions[item.qid];
+    format!(
+        "<span class=\"qsrc\"><span class=\"chip\">Chương {}</span>{}<span>Câu số {} trong ngân hàng</span></span>",
+        q.chapter,
+        if q.added { "<span class=\"chip add\">Bổ sung</span>" } else { "" },
+        q.num
+    )
+}
+
 fn quiz(app: &App, a: &Attempt, h: &mut String) {
     let i = a.current;
-    let q = &app.bank[a.ids[i]];
+    let item = &a.items[i];
+    let q = &app.bank.questions[item.qid];
     let chosen = a.answers[i];
     let practice = a.mode == Mode::Practice;
     let reveal = practice && chosen.is_some();
@@ -311,25 +345,23 @@ fn quiz(app: &App, a: &Attempt, h: &mut String) {
     h.push_str("<div class=\"quiz\"><section class=\"qcard\">");
     let _ = write!(
         h,
-        "<div class=\"qhead\"><span class=\"qno\">Câu {}/{}</span><span class=\"qsrc\">Câu số {} trong ngân hàng</span></div>\
-         <p class=\"stem\">{}</p>",
+        "<div class=\"qhead\"><span class=\"qno\">Câu {}/{}</span>{}</div><p class=\"stem\">{}</p>",
         i + 1,
         a.len(),
-        q.num,
+        question_tags(app, item),
         esc(&q.stem)
     );
-    option_list(q, chosen, reveal, !(practice && chosen.is_some()), h);
+    option_list(item, chosen, reveal, !(practice && chosen.is_some()), h);
 
     if reveal {
-        let ok = chosen == Some(q.answer);
-        if ok {
+        if chosen == Some(item.answer) {
             h.push_str("<p class=\"fb ok\" role=\"status\">✓ Chính xác!</p>");
         } else {
             let _ = write!(
                 h,
                 "<p class=\"fb bad\" role=\"status\">✗ Chưa đúng. Đáp án đúng: <b>{}</b>. {}</p>",
-                letter(q.answer),
-                esc(&q.options[q.answer])
+                letter(item.answer),
+                esc(&item.options[item.answer])
             );
         }
     }
@@ -348,13 +380,12 @@ fn quiz(app: &App, a: &Attempt, h: &mut String) {
          <kbd>←</kbd> <kbd>→</kbd> để chuyển câu.</p></section>",
     );
 
-    // Bảng điều hướng câu
     h.push_str("<aside class=\"palette\"><div class=\"pal-title\">Danh sách câu</div><div class=\"pal\">");
     for j in 0..a.len() {
         let mut cls = String::from("pc");
         match (practice, a.answers[j]) {
             (_, None) => {}
-            (true, Some(_)) => cls.push_str(if a.is_correct(j, &app.bank) == Some(true) { " ok" } else { " bad" }),
+            (true, Some(_)) => cls.push_str(if a.is_correct(j) == Some(true) { " ok" } else { " bad" }),
             (false, Some(_)) => cls.push_str(" done"),
         }
         if j == i {
@@ -385,9 +416,22 @@ fn quiz(app: &App, a: &Attempt, h: &mut String) {
     }
 }
 
+/// Bảng kết quả theo chương: (chương, đúng, tổng).
+fn by_chapter(app: &App, a: &Attempt) -> Vec<(u8, usize, usize)> {
+    let mut rows: Vec<(u8, usize, usize)> = Vec::new();
+    for ch in 1..=CHAPTERS as u8 {
+        let idx: Vec<usize> = (0..a.len()).filter(|&i| app.bank.questions[a.items[i].qid].chapter == ch).collect();
+        if !idx.is_empty() {
+            let ok = idx.iter().filter(|&&i| a.is_correct(i) == Some(true)).count();
+            rows.push((ch, ok, idx.len()));
+        }
+    }
+    rows
+}
+
 fn result(app: &App, a: &Attempt, h: &mut String) {
-    let c = a.correct(&app.bank);
-    let w = a.wrong(&app.bank);
+    let c = a.correct();
+    let w = a.wrong();
     let blank = a.len() - a.answered();
     let s = score10(c, a.len());
     let ratio = c * 100 / a.len().max(1);
@@ -406,10 +450,7 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
          <div class=\"score\"><span class=\"big\">{}</span><span class=\"of\">/10 điểm</span></div>\
          <p class=\"r-msg\">{}</p>{}\
          <div class=\"stats\"><div><b>{}</b><span>câu đúng</span></div><div><b>{}</b><span>câu sai</span></div>\
-         <div><b>{}</b><span>bỏ trống</span></div><div><b>{}</b><span>thời gian làm</span></div></div>\
-         <div class=\"r-btns\">{}<button class=\"btn\" data-act=\"review:all\">Xem lại toàn bộ</button>\
-         <button class=\"btn\" data-act=\"retry\">Làm lại đề này</button>\
-         <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div></section>",
+         <div><b>{}</b><span>bỏ trống</span></div><div><b>{}</b><span>thời gian làm</span></div></div>",
         esc(&a.title),
         s,
         msg,
@@ -418,6 +459,34 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
         w,
         blank,
         clock(a.elapsed_s(app.now_ms)),
+    );
+
+    let rows = by_chapter(app, a);
+    if rows.len() > 1 {
+        h.push_str("<table class=\"bych\"><thead><tr><th>Chương</th><th>Đúng</th><th>Tỷ lệ</th><th>Đánh giá</th></tr></thead><tbody>");
+        for (ch, ok, n) in rows {
+            let pct = ok * 100 / n.max(1);
+            let (lv, lc) = if pct >= 80 {
+                ("Tốt", "good")
+            } else if pct >= 60 {
+                ("Khá", "ok")
+            } else {
+                ("Cần ôn", "low")
+            };
+            let _ = write!(
+                h,
+                "<tr><td>Chương {ch}</td><td>{ok}/{n}</td><td><span class=\"mini\"><i style=\"width:{pct}%\"></i></span>{pct}%</td>\
+                 <td><span class=\"lv {lc}\">{lv}</span></td></tr>"
+            );
+        }
+        h.push_str("</tbody></table>");
+    }
+
+    let _ = write!(
+        h,
+        "<div class=\"r-btns\">{}<button class=\"btn\" data-act=\"review:all\">Xem lại toàn bộ</button>\
+         <button class=\"btn\" data-act=\"retry\">Làm lại (xáo trộn lại)</button>\
+         <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div></section>",
         if w + blank > 0 {
             "<button class=\"btn primary\" data-act=\"review:wrong\">Xem câu sai &amp; bỏ trống</button>"
         } else {
@@ -440,12 +509,13 @@ fn review(app: &App, a: &Attempt, h: &mut String) {
     );
     let mut shown = 0;
     for i in 0..a.len() {
-        let st = a.is_correct(i, &app.bank);
+        let st = a.is_correct(i);
         if only_wrong && st == Some(true) {
             continue;
         }
         shown += 1;
-        let q = &app.bank[a.ids[i]];
+        let item = &a.items[i];
+        let q = &app.bank.questions[item.qid];
         let (cls, label) = match st {
             Some(true) => ("ok", "Đúng"),
             Some(false) => ("bad", "Sai"),
@@ -453,21 +523,23 @@ fn review(app: &App, a: &Attempt, h: &mut String) {
         };
         let _ = write!(
             h,
-            "<article class=\"rcard {cls}\"><div class=\"qhead\"><span class=\"qno\">Câu {}</span>\
-             <span class=\"qsrc\">#{} · <b>{}</b></span></div><p class=\"stem\">{}</p>",
+            "<article class=\"rcard {cls}\"><div class=\"qhead\"><span class=\"qno\">Câu {} · <b>{}</b></span>{}</div>\
+             <p class=\"stem\">{}</p>",
             i + 1,
-            q.num,
             label,
+            question_tags(app, item),
             esc(&q.stem)
         );
-        option_list(q, a.answers[i], true, false, h);
+        option_list(item, a.answers[i], true, false, h);
         h.push_str("</article>");
     }
     if shown == 0 {
         h.push_str("<p class=\"muted center\">Không có câu sai nào. Tuyệt vời!</p>");
     }
-    h.push_str("<div class=\"r-btns\"><button class=\"btn primary\" data-act=\"retry\">Làm lại đề này</button>\
-                <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div>");
+    h.push_str(
+        "<div class=\"r-btns\"><button class=\"btn primary\" data-act=\"retry\">Làm lại (xáo trộn lại)</button>\
+         <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div>",
+    );
 }
 
 #[cfg(test)]
@@ -483,8 +555,8 @@ mod tests {
         assert_eq!(score10(1, 3), "3,3");
         assert_eq!(score10(0, 0), "0");
         assert_eq!(duration(75), "1 phút 15 giây");
+        assert_eq!(clock(754), "12:34");
         assert_eq!(esc("<a href='x'>&\"</a>"), "&lt;a href=&#39;x&#39;&gt;&amp;&quot;&lt;/a&gt;");
-        // 2026-12-07 08:14:00 UTC = 15:14 giờ Việt Nam
         assert_eq!(date_time(1_796_631_240_000.0, 420), "07/12/2026 15:14");
     }
 
@@ -493,18 +565,20 @@ mod tests {
         let bank = parse_bank(crate::BANK_SRC).unwrap();
         let mut app = App::new(bank, Saved::default(), 0.0, 420);
         let home = render(&app);
-        assert!(home.contains("Đề 14") && home.contains("Câu 640–689"));
+        assert!(home.contains("Kiểm tra giữa kỳ") && home.contains("data-act=\"start:t7\""));
+        assert!(home.contains("Chương 6") && home.contains("data-act=\"start:c6\""));
         assert!(home.contains("Chưa có lượt làm bài nào"));
-        app.dispatch("start:1", 1.0);
+        app.dispatch("start:t1", 1.0);
         let q = render(&app);
-        assert!(q.contains("Câu 1/50") && q.contains("data-act=\"answer:3\""));
-        app.dispatch("answer:0", 2.0);
+        assert!(q.contains("Câu 1/50") && q.contains("data-act=\"answer:3\"") && q.contains("chip"));
+        let wrong = (app.attempt.as_ref().unwrap().items[0].answer + 1) % 4;
+        app.dispatch(&format!("answer:{wrong}"), 2.0);
         assert!(render(&app).contains("Chưa đúng"));
         app.dispatch("submit", 3.0);
         assert!(render(&app).contains("dialog"));
         app.dispatch("confirm_submit", 4.0);
         let r = render(&app);
-        assert!(r.contains("/10 điểm") && r.contains("Xem câu sai"));
+        assert!(r.contains("/10 điểm") && r.contains("Xem câu sai") && r.contains("class=\"bych\""));
         app.dispatch("review:wrong", 5.0);
         let rv = render(&app);
         assert!(rv.contains("rcard bad") && rv.contains("rcard blank"));
