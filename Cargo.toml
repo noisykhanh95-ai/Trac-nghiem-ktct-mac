@@ -1,0 +1,22 @@
+[package]
+name = "trac-nghiem-ktct-mac"
+version = "1.0.0"
+edition = "2021"
+description = "Ứng dụng web tự luyện đề trắc nghiệm Kinh tế chính trị Mác - Lênin (Rust + WebAssembly)"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Không dùng crate ngoài: toàn bộ logic, dữ liệu và giao diện (HTML) do Rust sinh ra.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.test]
+opt-level = 1
