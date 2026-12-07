@@ -115,7 +115,7 @@ fn footer(app: &App, h: &mut String) {
         h,
         "<footer class=\"foot wrap\"><p>Ngân hàng {} câu lấy từ bộ “689 câu KTCT” có đáp án khoanh sẵn \
          (theo chương trình cũ). Đáp án hiển thị đúng như tài liệu gốc — nếu thấy câu nào nghi sai, \
-         hãy đối chiếu giáo trình.</p><p>Viết bằng Rust, chạy trên WebAssembly. Kết quả chỉ lưu trên trình duyệt của bạn.</p></footer>",
+         hãy đối chiếu giáo trình.</p></footer>",
         app.bank.len()
     );
 }
