@@ -177,13 +177,13 @@ fn home(app: &App, h: &mut String) {
     // Ôn luyện giữa kỳ
     let _ = write!(
         h,
-        "<h2 class=\"sec\">Ôn luyện kiểm tra giữa kỳ <small>Chương 1–3 · luôn tính giờ như thi thật</small></h2><div class=\"grid mid\">\
+        "<h2 class=\"sec\">Ôn luyện kiểm tra giữa kỳ <small>Chương 1–3 · có đồng hồ đếm ngược</small></h2><div class=\"grid mid\">\
          <button class=\"card quick\" data-act=\"start:q\"><span class=\"exam-top\"><b>Đề nhanh ngẫu nhiên</b>{}</span>\
          <span class=\"big-meta\">{} câu · {} phút</span>\
-         <span>Bốc ngẫu nhiên từ Ch.1–3 (gồm cả bộ 88 câu), chia đều 3 chương. Mỗi lần bấm là một đề mới.</span></button>\
+         <span>Bốc ngẫu nhiên từ Ch.1–3 (gồm cả bộ 88 câu), chia đều 3 chương. Chọn xong thấy ngay đáp án. Mỗi lần bấm là một đề mới.</span></button>\
          <button class=\"card quick\" data-act=\"start:q88\"><span class=\"exam-top\"><b>Đề nhanh từ bộ 88 câu</b>{}</span>\
          <span class=\"big-meta\">{} câu · {} phút</span>\
-         <span>Bốc ngẫu nhiên {} câu trong bộ 88 câu ôn giữa kỳ. Mỗi lần bấm là một đề mới.</span></button>\
+         <span>Bốc ngẫu nhiên {} câu trong bộ 88 câu ôn giữa kỳ. Chọn xong thấy ngay đáp án. Mỗi lần bấm là một đề mới.</span></button>\
          <button class=\"card exam-card\" data-act=\"start:gk\"><span class=\"exam-top\"><b>Kiểm tra giữa kỳ · {}</b>{}</span>\
          <span class=\"big-meta\">{} câu · {} phút</span>\
          <span>Chia đều cho Chương 1, 2, 3; chấm điểm khi nộp bài.</span></button></div>",
@@ -373,6 +373,7 @@ fn quiz(app: &App, a: &Attempt, h: &mut String) {
     let chosen = a.answers[i];
     let practice = a.mode == Mode::Practice;
     let reveal = practice && chosen.is_some();
+    let countdown = a.deadline_ms.is_some();
 
     let _ = write!(
         h,
@@ -381,11 +382,11 @@ fn quiz(app: &App, a: &Attempt, h: &mut String) {
          <span class=\"timer{}\" title=\"{}\">⏱ <span id=\"timer\">{}</span></span></div></div>",
         esc(&a.title),
         if practice { "tag-p" } else { "tag-e" },
-        a.mode.label(),
+        if practice && countdown { "Luyện tập · tính giờ" } else { a.mode.label() },
         a.answered(),
         a.len(),
-        if practice { "" } else { " countdown" },
-        if practice { "Thời gian đã làm" } else { "Thời gian còn lại" },
+        if countdown { " countdown" } else { "" },
+        if countdown { "Thời gian còn lại" } else { "Thời gian đã làm" },
         app.timer_text()
     );
     let pct = a.answered() * 100 / a.len().max(1);

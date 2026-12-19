@@ -315,11 +315,11 @@ impl App {
                 (rng.sample(&w, TEST_SIZE), "Ôn lại câu làm sai".to_string())
             }
         };
-        // Đề giữa kỳ và đề nhanh 10 phút luôn làm như thi thật (có đồng hồ đếm ngược);
-        // bộ 88 câu luôn là luyện tập: chọn xong thấy ngay đáp án đúng.
+        // Đề giữa kỳ luôn làm như thi thật; bộ 88 câu và đề nhanh 10 câu luôn là luyện tập
+        // (chọn xong thấy ngay đáp án đúng) — riêng đề nhanh vẫn đếm ngược 10 phút.
         let mode = match kind {
-            TestKind::Midterm | TestKind::Quick(_) => Mode::Exam,
-            TestKind::Set88(_) => Mode::Practice,
+            TestKind::Midterm => Mode::Exam,
+            TestKind::Set88(_) | TestKind::Quick(_) => Mode::Practice,
             _ => self.mode,
         };
         let items = self.make_items(&qids, &mut rng);
@@ -329,10 +329,8 @@ impl App {
 
     fn begin(&mut self, kind: TestKind, title: String, items: Vec<Item>, mode: Mode) {
         let minutes = Self::minutes_for(&kind, items.len());
-        let deadline = match mode {
-            Mode::Exam => Some(self.now_ms + (minutes * 60_000) as f64),
-            Mode::Practice => None,
-        };
+        let timed = mode == Mode::Exam || matches!(kind, TestKind::Quick(_));
+        let deadline = timed.then(|| self.now_ms + (minutes * 60_000) as f64);
         self.attempt = Some(Attempt {
             kind,
             title,
@@ -692,12 +690,14 @@ mod tests {
         assert_eq!(a.dispatch("answer:1", 2.0), NO_CHANGE);
         a.dispatch("home", 0.0);
         a.dispatch("mode:p", 0.0);
-        // Đề nhanh: 10 câu, luôn thi thử 10 phút, Ch.1–3 đủ cả 3 chương
+        // Đề nhanh: 10 câu, xem đáp án ngay nhưng vẫn đếm ngược 10 phút (kể cả khi đang chọn Thi thử)
+        a.dispatch("mode:e", 0.0);
         for code in ["q", "q88"] {
             assert_eq!(a.dispatch(&format!("start:{code}"), 0.0), RENDER_TOP);
             let at = a.attempt.as_ref().unwrap();
             assert_eq!(at.len(), 10);
-            assert_eq!(at.mode, Mode::Exam);
+            assert_eq!(at.mode, Mode::Practice);
+            assert!(at.deadline_ms.is_some());
             assert_eq!(a.timer_text(), "10:00");
             let chs: BTreeSet<u8> = chapters_of(&a).into_iter().collect();
             assert!(chs.iter().all(|&c| c <= 3));
@@ -706,8 +706,11 @@ mod tests {
             } else {
                 assert!(at.items.iter().all(|it| a.bank.questions[it.qid].set88));
             }
+            a.dispatch("answer:0", 1.0);
+            assert_eq!(a.dispatch("answer:1", 2.0), NO_CHANGE, "chọn xong là khóa, lộ đáp án");
             a.dispatch("home", 0.0);
         }
+        a.dispatch("mode:p", 0.0);
         // Hết 10 phút thì tự nộp
         a.dispatch("start:q", 1_000.0);
         assert_eq!(a.tick(1_000.0 + 600_000.0), 2);
