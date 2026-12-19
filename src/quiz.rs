@@ -315,8 +315,13 @@ impl App {
                 (rng.sample(&w, TEST_SIZE), "Ôn lại câu làm sai".to_string())
             }
         };
-        // Đề giữa kỳ và đề nhanh 10 phút luôn làm như thi thật (có đồng hồ đếm ngược).
-        let mode = if matches!(kind, TestKind::Midterm | TestKind::Quick(_)) { Mode::Exam } else { self.mode };
+        // Đề giữa kỳ và đề nhanh 10 phút luôn làm như thi thật (có đồng hồ đếm ngược);
+        // bộ 88 câu luôn là luyện tập: chọn xong thấy ngay đáp án đúng.
+        let mode = match kind {
+            TestKind::Midterm | TestKind::Quick(_) => Mode::Exam,
+            TestKind::Set88(_) => Mode::Practice,
+            _ => self.mode,
+        };
         let items = self.make_items(&qids, &mut rng);
         self.begin(kind, title, items, mode);
         RENDER_TOP
@@ -678,9 +683,13 @@ mod tests {
             assert_ne!(order, sorted, "{code}: phải xáo trộn thứ tự câu");
             a.dispatch("home", 0.0);
         }
+        // Bộ 88 câu luôn ở chế độ luyện tập (kể cả khi đang chọn Thi thử): chọn là khóa và lộ đáp án
         a.dispatch("mode:e", 0.0);
-        a.dispatch("start:b88", 0.0);
-        assert_eq!(a.timer_text(), "88:00");
+        a.dispatch("start:b88-1", 0.0);
+        assert_eq!(a.attempt.as_ref().unwrap().mode, Mode::Practice);
+        assert!(a.attempt.as_ref().unwrap().deadline_ms.is_none());
+        a.dispatch("answer:0", 1.0);
+        assert_eq!(a.dispatch("answer:1", 2.0), NO_CHANGE);
         a.dispatch("home", 0.0);
         a.dispatch("mode:p", 0.0);
         // Đề nhanh: 10 câu, luôn thi thử 10 phút, Ch.1–3 đủ cả 3 chương

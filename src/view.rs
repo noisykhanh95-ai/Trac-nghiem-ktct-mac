@@ -205,22 +205,19 @@ fn home(app: &App, h: &mut String) {
     let p1 = crate::bank::SET88_PART1.min(n88);
     let _ = write!(
         h,
-        "<h2 class=\"sec\">Bộ {} câu ôn giữa kỳ <small>file “68 câu hỏi Kinh tế CT” · xáo trộn câu và đáp án mỗi lần làm</small></h2>\
+        "<h2 class=\"sec\">Bộ {} câu ôn giữa kỳ <small>luyện tập: chọn xong thấy ngay đáp án đúng · xáo trộn câu và đáp án mỗi lần làm</small></h2>\
          <div class=\"grid sets\">\
          <button class=\"card test\" data-act=\"start:b88\"><span class=\"t-num\">Toàn bộ</span><span class=\"t-range\">{} câu · Ch.1–3</span>\
-         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button>\
+         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button>\
          <button class=\"card test\" data-act=\"start:b88-1\"><span class=\"t-num\">Phần Ch.1</span><span class=\"t-range\">{} câu</span>\
-         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button>\
+         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button>\
          <button class=\"card test\" data-act=\"start:b88-2\"><span class=\"t-num\">Phần Ch.2–3</span><span class=\"t-range\">{} câu</span>\
-         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button></div>",
-        n88,
+         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button></div>",
         n88,
         n88,
         best_badge(app, "b88"),
         p1,
-        p1,
         best_badge(app, "b88-1"),
-        n88 - p1,
         n88 - p1,
         best_badge(app, "b88-2")
     );

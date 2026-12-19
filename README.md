@@ -16,7 +16,7 @@
   - **Đề nhanh từ bộ 88 câu**: 10 câu · 10 phút, bốc ngẫu nhiên trong bộ 88 câu.
   - **Kiểm tra giữa kỳ**: 50 câu · 60 phút.
 - **Bộ 88 câu ôn giữa kỳ** (file “68 câu hỏi Kinh tế CT”: phần Ch.1 20 câu + phần Ch.2–3 68 câu) là bộ đề riêng:
-  làm toàn bộ, chỉ phần Ch.1 hoặc chỉ phần Ch.2–3; câu và đáp án xáo trộn mỗi lần làm; thi thử 1 phút/câu.
+  làm toàn bộ, chỉ phần Ch.1 hoặc chỉ phần Ch.2–3; luôn ở chế độ **luyện tập** (chọn xong thấy ngay đáp án đúng); câu và đáp án xáo trộn mỗi lần làm.
   Bộ này không trộn vào đề theo chương / đề tự luyện.
 - **Luyện theo chương**: mỗi lượt 50 câu của một chương.
 - **Xáo trộn mỗi lần làm**: bốc câu ngẫu nhiên, đảo thứ tự câu và thứ tự đáp án. Phương án dạng
