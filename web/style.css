@@ -221,3 +221,13 @@ kbd { font: 12px/1 ui-monospace, Consolas, monospace; background: #f1ede5; borde
 .lv.good { background: var(--ok-bg); color: var(--ok); }
 .lv.ok { background: var(--blue-bg); color: var(--blue); }
 .lv.low { background: var(--bad-bg); color: var(--bad); }
+
+/* ---------- Ôn giữa kỳ: đề nhanh, bộ 88 câu ---------- */
+.grid.mid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.card.quick { border: 1.5px solid #c98a1b; background: linear-gradient(135deg, #fff 55%, #fff8e6); }
+.card.quick .exam-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.card.quick .exam-top b { font-size: 17px; color: #8a5a00; }
+.card.quick .badge, .card.exam-card .badge { margin-top: 0; }
+.big-meta { font-size: 15px; font-weight: 700; color: var(--ink); }
+.card.quick span, .card.exam-card span { font-size: 14px; color: var(--ink-2); }
+.chip.b88 { background: #e7eef9; color: var(--blue); }

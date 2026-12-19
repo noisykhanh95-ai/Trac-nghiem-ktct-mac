@@ -13,6 +13,8 @@
 //! Dòng bắt đầu bằng `#` là chú thích; các câu cách nhau bởi dòng trống.
 
 pub const CHAPTERS: usize = 6;
+/// Số câu phần Chương 1 của bộ 88 câu (phần còn lại là Chương 2–3).
+pub const SET88_PART1: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Question {
@@ -22,6 +24,8 @@ pub struct Question {
     pub chapter: u8,
     /// `true` nếu là câu soạn bổ sung từ tài liệu tóm tắt.
     pub added: bool,
+    /// `true` nếu thuộc bộ 88 câu ôn tập giữa kỳ (bộ đề riêng, không trộn vào đề theo chương).
+    pub set88: bool,
     pub stem: String,
     pub options: Vec<String>,
     /// Chỉ số (0-based) của phương án đúng.
@@ -42,14 +46,31 @@ impl Bank {
     pub fn is_empty(&self) -> bool {
         self.questions.is_empty()
     }
-    /// Chỉ số các câu thuộc chương `ch` (1-based).
+    /// Chỉ số các câu thuộc chương `ch` (1-based) trong ngân hàng chính (không gồm bộ 88 câu).
     pub fn chapter_ids(&self, ch: u8) -> Vec<usize> {
         self.questions
             .iter()
             .enumerate()
-            .filter(|(_, q)| q.chapter == ch)
+            .filter(|(_, q)| q.chapter == ch && !q.set88)
             .map(|(i, _)| i)
             .collect()
+    }
+    /// Số câu của ngân hàng chính.
+    pub fn main_len(&self) -> usize {
+        self.questions.iter().filter(|q| !q.set88).count()
+    }
+    /// Chỉ số các câu của bộ 88 câu, theo đúng thứ tự gốc.
+    pub fn set88_ids(&self) -> Vec<usize> {
+        self.questions.iter().enumerate().filter(|(_, q)| q.set88).map(|(i, _)| i).collect()
+    }
+    /// Nhãn vị trí gốc của câu trong bộ 88 câu, ví dụ "Phần Ch.1 · câu 4".
+    pub fn set88_label(&self, qid: usize) -> Option<String> {
+        let pos = self.set88_ids().iter().position(|&i| i == qid)?;
+        Some(if pos < SET88_PART1 {
+            format!("Phần Ch.1 · câu {}", pos + 1)
+        } else {
+            format!("Phần Ch.2–3 · câu {}", pos - SET88_PART1 + 1)
+        })
     }
     pub fn chapter_title(&self, ch: u8) -> &str {
         self.chapter_titles.get(ch as usize - 1).map(|s| s.as_str()).unwrap_or("")
@@ -77,6 +98,13 @@ fn parse_option(line: &str) -> Option<(bool, char, String)> {
     Some((correct, letter, after.trim().to_string()))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Original,
+    Added,
+    Set88,
+}
+
 struct Pending {
     num: u32,
     stem: String,
@@ -84,7 +112,7 @@ struct Pending {
     correct: Vec<usize>,
 }
 
-fn finish(bank: &mut Bank, cur: Option<Pending>, chapter: u8, added: bool) -> Result<(), String> {
+fn finish(bank: &mut Bank, cur: Option<Pending>, chapter: u8, source: Source) -> Result<(), String> {
     if let Some(p) = cur {
         if chapter == 0 {
             return Err(format!("Câu {}: chưa khai báo @chuong", p.num));
@@ -98,7 +126,8 @@ fn finish(bank: &mut Bank, cur: Option<Pending>, chapter: u8, added: bool) -> Re
         bank.questions.push(Question {
             num: p.num,
             chapter,
-            added,
+            added: source == Source::Added,
+            set88: source == Source::Set88,
             stem: p.stem,
             options: p.options,
             answer: p.correct[0],
@@ -110,7 +139,7 @@ fn finish(bank: &mut Bank, cur: Option<Pending>, chapter: u8, added: bool) -> Re
 pub fn parse_bank(src: &str) -> Result<Bank, String> {
     let mut bank = Bank { questions: Vec::new(), chapter_titles: vec![String::new(); CHAPTERS] };
     let mut chapter: u8 = 0;
-    let mut added = false;
+    let mut source = Source::Original;
     let mut cur: Option<Pending> = None;
 
     for (lineno, raw) in src.lines().enumerate() {
@@ -119,7 +148,7 @@ pub fn parse_bank(src: &str) -> Result<Bank, String> {
             continue;
         }
         if let Some(rest) = line.strip_prefix("@chuong ") {
-            finish(&mut bank, cur.take(), chapter, added)?;
+            finish(&mut bank, cur.take(), chapter, source)?;
             let (n, title) = rest.split_once(' ').unwrap_or((rest, ""));
             let n: usize = n.parse().map_err(|_| format!("Dòng {}: số chương không hợp lệ", lineno + 1))?;
             if n == 0 || n > CHAPTERS {
@@ -130,12 +159,16 @@ pub fn parse_bank(src: &str) -> Result<Bank, String> {
             continue;
         }
         if let Some(rest) = line.strip_prefix("@nguon ") {
-            finish(&mut bank, cur.take(), chapter, added)?;
-            added = rest.trim() == "bo-sung";
+            finish(&mut bank, cur.take(), chapter, source)?;
+            source = match rest.trim() {
+                "bo-sung" => Source::Added,
+                "bo-88" => Source::Set88,
+                _ => Source::Original,
+            };
             continue;
         }
         if let Some((num, stem)) = parse_header(line) {
-            finish(&mut bank, cur.take(), chapter, added)?;
+            finish(&mut bank, cur.take(), chapter, source)?;
             cur = Some(Pending { num, stem, options: Vec::new(), correct: Vec::new() });
             continue;
         }
@@ -156,7 +189,7 @@ pub fn parse_bank(src: &str) -> Result<Bank, String> {
             None => return Err(format!("Dòng {}: không đọc được \"{line}\"", lineno + 1)),
         }
     }
-    finish(&mut bank, cur, chapter, added)?;
+    finish(&mut bank, cur, chapter, source)?;
     Ok(bank)
 }
 
@@ -167,9 +200,11 @@ mod tests {
     #[test]
     fn parses_small_bank() {
         let src = "# chú thích\n@chuong 2 Hàng hóa\n@nguon goc\nCâu 1. Hỏi?\na. Một\n*b. Hai\nc. Ba\n\n\
-                   @nguon bo-sung\nCâu 2. Hỏi 2\n*a. X\nb. Y\n";
+                   @nguon bo-sung\nCâu 2. Hỏi 2\n*a. X\nb. Y\n@nguon bo-88\nCâu 3. Hỏi 3\n*a. X\nb. Y\n";
         let b = parse_bank(src).unwrap();
-        assert_eq!(b.len(), 2);
+        assert_eq!(b.len(), 3);
+        assert!(b.questions[2].set88 && !b.questions[2].added);
+        assert_eq!(b.chapter_ids(2), vec![0, 1]);
         assert_eq!(b.questions[0].answer, 1);
         assert_eq!(b.questions[0].chapter, 2);
         assert!(!b.questions[0].added && b.questions[1].added);
@@ -187,7 +222,11 @@ mod tests {
     #[test]
     fn real_bank_is_valid() {
         let b = parse_bank(crate::BANK_SRC).expect("ngân hàng hợp lệ");
-        assert!(b.len() >= 999);
+        assert!(b.main_len() >= 999);
+        assert_eq!(b.set88_ids().len(), 88);
+        assert_eq!(b.set88_label(b.set88_ids()[3]).as_deref(), Some("Phần Ch.1 · câu 4"));
+        assert_eq!(b.set88_label(b.set88_ids()[87]).as_deref(), Some("Phần Ch.2–3 · câu 68"));
+        assert!(b.set88_ids()[..SET88_PART1].iter().all(|&i| b.questions[i].chapter == 1));
         for (i, q) in b.questions.iter().enumerate() {
             assert_eq!(q.num as usize, i + 1, "đánh số liên tục");
             assert!(!q.stem.is_empty());

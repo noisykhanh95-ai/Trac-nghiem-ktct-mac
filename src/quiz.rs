@@ -1,13 +1,16 @@
 //! Trạng thái ứng dụng: tạo đề (theo chương, đề tự luyện nhiều chương, đề giữa kỳ),
 //! xáo trộn câu hỏi và phương án, làm bài, chấm điểm, hẹn giờ.
 
-use crate::bank::{Bank, CHAPTERS};
+use crate::bank::{Bank, CHAPTERS, SET88_PART1};
 use crate::rng::Rng;
 use crate::shuffle::shuffle_options;
 use crate::storage::{HistoryEntry, Mode, Saved};
 
 pub const TEST_SIZE: usize = 50;
 pub const EXAM_MINUTES: u64 = 60;
+/// Đề nhanh ôn giữa kỳ: 10 câu, 10 phút.
+pub const QUICK_SIZE: usize = 10;
+pub const QUICK_MINUTES: u64 = 10;
 
 /// Đề tự luyện: mỗi đề gồm ít nhất 2 chương.
 pub const PRACTICE_SETS: [&[u8]; 7] = [&[1, 2], &[2, 3], &[3, 4], &[4, 5], &[5, 6], &[4, 5, 6], &[1, 2, 3, 4, 5, 6]];
@@ -27,6 +30,10 @@ pub enum TestKind {
     Chapter(u8),
     Midterm,
     Wrong,
+    /// Bộ 88 câu: 0 = toàn bộ, 1 = phần Ch.1 (20 câu), 2 = phần Ch.2–3 (68 câu).
+    Set88(u8),
+    /// Đề nhanh 10 câu / 10 phút: 0 = trộn Ch.1–3 (ngân hàng + bộ 88 câu), 1 = chỉ từ bộ 88 câu.
+    Quick(u8),
 }
 
 impl TestKind {
@@ -36,13 +43,19 @@ impl TestKind {
             TestKind::Chapter(c) => format!("c{c}"),
             TestKind::Midterm => "gk".into(),
             TestKind::Wrong => "w".into(),
+            TestKind::Set88(0) => "b88".into(),
+            TestKind::Set88(p) => format!("b88-{p}"),
+            TestKind::Quick(0) => "q".into(),
+            TestKind::Quick(_) => "q88".into(),
         }
     }
     pub fn chapters(&self) -> Vec<u8> {
         match self {
             TestKind::Practice(k) => PRACTICE_SETS[*k].to_vec(),
             TestKind::Chapter(c) => vec![*c],
-            TestKind::Midterm => MIDTERM.to_vec(),
+            TestKind::Midterm | TestKind::Quick(_) => MIDTERM.to_vec(),
+            TestKind::Set88(1) => vec![1],
+            TestKind::Set88(_) => vec![1, 2, 3],
             TestKind::Wrong => (1..=CHAPTERS as u8).collect(),
         }
     }
@@ -217,6 +230,47 @@ impl App {
             .collect()
     }
 
+    /// Câu của bộ 88 câu theo phần (0 = toàn bộ).
+    pub fn set88_part(&self, part: u8) -> Vec<usize> {
+        let all = self.bank.set88_ids();
+        match part {
+            1 => all[..SET88_PART1.min(all.len())].to_vec(),
+            2 => all[SET88_PART1.min(all.len())..].to_vec(),
+            _ => all,
+        }
+    }
+
+    /// Đề nhanh: 10 câu chia đều cho Ch.1–3 (lấy cả ngân hàng chính lẫn bộ 88 câu), hoặc 10 câu từ bộ 88 câu.
+    pub fn pick_quick(&self, src: u8, rng: &mut Rng) -> Vec<usize> {
+        let mut ids = Vec::with_capacity(QUICK_SIZE);
+        if src == 1 {
+            ids = rng.sample(&self.bank.set88_ids(), QUICK_SIZE);
+        } else {
+            for (ch, n) in MIDTERM.iter().zip(split_even(QUICK_SIZE, MIDTERM.len())) {
+                let pool: Vec<usize> = self
+                    .bank
+                    .questions
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, q)| q.chapter == *ch)
+                    .map(|(i, _)| i)
+                    .collect();
+                ids.extend(rng.sample(&pool, n));
+            }
+        }
+        rng.shuffle(&mut ids);
+        ids
+    }
+
+    /// Thời gian làm bài (phút) ở chế độ thi thử.
+    pub fn minutes_for(kind: &TestKind, len: usize) -> u64 {
+        match kind {
+            TestKind::Quick(_) => QUICK_MINUTES,
+            TestKind::Set88(_) => len as u64, // 1 phút/câu
+            _ => EXAM_MINUTES,
+        }
+    }
+
     fn start(&mut self, kind: TestKind) -> u32 {
         let mut rng = self.next_rng();
         let (qids, title) = match &kind {
@@ -233,6 +287,26 @@ impl App {
                 (self.pick_questions(&[*c], &mut rng), format!("Luyện Chương {c}"))
             }
             TestKind::Midterm => (self.pick_questions(MIDTERM, &mut rng), "Đề kiểm tra giữa kỳ · Ch.1–3".to_string()),
+            TestKind::Set88(p) => {
+                if *p > 2 {
+                    return NO_CHANGE;
+                }
+                let mut ids = self.set88_part(*p);
+                rng.shuffle(&mut ids);
+                let title = match p {
+                    1 => "Bộ 88 câu · Phần Ch.1 (20 câu)",
+                    2 => "Bộ 88 câu · Phần Ch.2–3 (68 câu)",
+                    _ => "Bộ 88 câu ôn giữa kỳ · toàn bộ",
+                };
+                (ids, title.to_string())
+            }
+            TestKind::Quick(src) => {
+                if *src > 1 {
+                    return NO_CHANGE;
+                }
+                let title = if *src == 1 { "Đề nhanh 10 câu · từ bộ 88 câu" } else { "Đề nhanh 10 câu · Ch.1–3" };
+                (self.pick_quick(*src, &mut rng), title.to_string())
+            }
             TestKind::Wrong => {
                 let w = self.wrong_ids();
                 if w.is_empty() {
@@ -241,16 +315,17 @@ impl App {
                 (rng.sample(&w, TEST_SIZE), "Ôn lại câu làm sai".to_string())
             }
         };
-        // Đề giữa kỳ luôn làm như thi thật.
-        let mode = if kind == TestKind::Midterm { Mode::Exam } else { self.mode };
+        // Đề giữa kỳ và đề nhanh 10 phút luôn làm như thi thật (có đồng hồ đếm ngược).
+        let mode = if matches!(kind, TestKind::Midterm | TestKind::Quick(_)) { Mode::Exam } else { self.mode };
         let items = self.make_items(&qids, &mut rng);
         self.begin(kind, title, items, mode);
         RENDER_TOP
     }
 
     fn begin(&mut self, kind: TestKind, title: String, items: Vec<Item>, mode: Mode) {
+        let minutes = Self::minutes_for(&kind, items.len());
         let deadline = match mode {
-            Mode::Exam => Some(self.now_ms + (EXAM_MINUTES * 60_000) as f64),
+            Mode::Exam => Some(self.now_ms + (minutes * 60_000) as f64),
             Mode::Practice => None,
         };
         self.attempt = Some(Attempt {
@@ -438,6 +513,11 @@ impl App {
                 let kind = match arg {
                     "gk" => Some(TestKind::Midterm),
                     "wrong" => Some(TestKind::Wrong),
+                    "b88" => Some(TestKind::Set88(0)),
+                    "b88-1" => Some(TestKind::Set88(1)),
+                    "b88-2" => Some(TestKind::Set88(2)),
+                    "q" => Some(TestKind::Quick(0)),
+                    "q88" => Some(TestKind::Quick(1)),
                     a if a.starts_with('t') => a[1..].parse::<usize>().ok().filter(|&k| k >= 1).map(|k| TestKind::Practice(k - 1)),
                     a if a.starts_with('c') => a[1..].parse::<u8>().ok().map(TestKind::Chapter),
                     _ => None,
@@ -582,6 +662,62 @@ mod tests {
     }
 
     #[test]
+    fn set88_and_quick_tests() {
+        let mut a = app();
+        // Bộ 88 câu: đủ câu, chỉ lấy từ bộ 88, thứ tự bị xáo trộn
+        for (code, n) in [("b88", 88), ("b88-1", 20), ("b88-2", 68)] {
+            assert_eq!(a.dispatch(&format!("start:{code}"), 10.0), RENDER_TOP, "{code}");
+            let at = a.attempt.as_ref().unwrap();
+            assert_eq!(at.len(), n, "{code}");
+            assert!(at.items.iter().all(|it| a.bank.questions[it.qid].set88));
+            let ids: BTreeSet<usize> = at.items.iter().map(|it| it.qid).collect();
+            assert_eq!(ids.len(), n);
+            let order: Vec<usize> = at.items.iter().map(|it| it.qid).collect();
+            let mut sorted = order.clone();
+            sorted.sort();
+            assert_ne!(order, sorted, "{code}: phải xáo trộn thứ tự câu");
+            a.dispatch("home", 0.0);
+        }
+        a.dispatch("mode:e", 0.0);
+        a.dispatch("start:b88", 0.0);
+        assert_eq!(a.timer_text(), "88:00");
+        a.dispatch("home", 0.0);
+        a.dispatch("mode:p", 0.0);
+        // Đề nhanh: 10 câu, luôn thi thử 10 phút, Ch.1–3 đủ cả 3 chương
+        for code in ["q", "q88"] {
+            assert_eq!(a.dispatch(&format!("start:{code}"), 0.0), RENDER_TOP);
+            let at = a.attempt.as_ref().unwrap();
+            assert_eq!(at.len(), 10);
+            assert_eq!(at.mode, Mode::Exam);
+            assert_eq!(a.timer_text(), "10:00");
+            let chs: BTreeSet<u8> = chapters_of(&a).into_iter().collect();
+            assert!(chs.iter().all(|&c| c <= 3));
+            if code == "q" {
+                assert_eq!(chs.len(), 3);
+            } else {
+                assert!(at.items.iter().all(|it| a.bank.questions[it.qid].set88));
+            }
+            a.dispatch("home", 0.0);
+        }
+        // Hết 10 phút thì tự nộp
+        a.dispatch("start:q", 1_000.0);
+        assert_eq!(a.tick(1_000.0 + 600_000.0), 2);
+        assert_eq!(a.screen, Screen::Result);
+        assert_eq!(a.saved.history.last().unwrap().key, "q");
+        // Hai lần mở đề nhanh liên tiếp cho bộ câu khác nhau
+        a.dispatch("start:q", 2_000.0);
+        let x: Vec<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        a.dispatch("home", 0.0);
+        a.dispatch("start:q", 2_001.0);
+        let y: Vec<usize> = a.attempt.as_ref().unwrap().items.iter().map(|it| it.qid).collect();
+        assert_ne!(x, y);
+        // Bộ 88 câu không lọt vào đề theo chương
+        a.dispatch("home", 0.0);
+        a.dispatch("start:c1", 0.0);
+        assert!(a.attempt.as_ref().unwrap().items.iter().all(|it| !a.bank.questions[it.qid].set88));
+    }
+
+    #[test]
     fn midterm_is_always_exam_mode() {
         let mut a = app();
         assert_eq!(a.mode, Mode::Practice);
@@ -679,7 +815,7 @@ mod tests {
     #[test]
     fn invalid_starts_do_nothing() {
         let mut a = app();
-        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong"] {
+        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong", "start:b88-3", "start:q2"] {
             assert_eq!(a.dispatch(bad, 0.0), NO_CHANGE, "{bad}");
         }
     }

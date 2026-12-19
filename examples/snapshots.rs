@@ -33,9 +33,9 @@ fn main() {
     app.tick(t0 + 125_000.0);
     save("practice", &app);
     app.dispatch("home", t0);
-    app.dispatch("start:gk", t0);
-    for i in 0..7 { app.dispatch(&format!("goto:{i}"), t0); app.dispatch("answer:1", t0); }
-    app.tick(t0 + 754_000.0);
+    app.dispatch("start:q88", t0);
+    for i in 0..4 { app.dispatch(&format!("goto:{i}"), t0); app.dispatch("answer:1", t0); }
+    app.tick(t0 + 254_000.0);
     save("exam", &app);
     app.dispatch("submit", t0 + 754_000.0);
     save("confirm", &app);

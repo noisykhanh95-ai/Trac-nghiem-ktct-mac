@@ -1,7 +1,9 @@
 //! Sinh giao diện HTML từ trạng thái ứng dụng. JS chỉ gắn chuỗi này vào trang.
 
 use crate::bank::CHAPTERS;
-use crate::quiz::{chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, TEST_SIZE};
+use crate::quiz::{
+    chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE,
+};
 use crate::storage::Mode;
 use std::fmt::Write;
 
@@ -95,22 +97,26 @@ fn header(app: &App, h: &mut String) {
         "<header class=\"topbar\"><div class=\"wrap topbar-in\">\
          <button class=\"brand\" data-act=\"home\" title=\"Về trang chủ\">\
          <span class=\"brand-mark\">KTCT</span>\
-         <span class=\"brand-text\"><b>Trắc nghiệm Kinh tế chính trị</b><small>Mác – Lênin · {} câu hỏi · 6 chương</small></span>\
+         <span class=\"brand-text\"><b>Trắc nghiệm Kinh tế chính trị</b><small>Mác – Lênin · {} câu hỏi · 6 chương · bộ {} câu ôn giữa kỳ</small></span>\
          </button></div></header>",
-        app.bank.len()
+        app.bank.main_len(),
+        app.bank.set88_ids().len()
     );
 }
 
 fn footer(app: &App, h: &mut String) {
     let added = app.bank.questions.iter().filter(|q| q.added).count();
+    let main = app.bank.main_len();
     let _ = write!(
         h,
         "<footer class=\"foot wrap\"><p>Ngân hàng {} câu, sắp theo 6 chương của giáo trình Kinh tế chính trị Mác – Lênin (Bộ GD&amp;ĐT): \
          {} câu lấy từ bộ “689 câu KTCT” có đáp án khoanh sẵn và {} câu soạn bổ sung từ tài liệu tóm tắt môn học. \
+         Thêm bộ {} câu ôn giữa kỳ (Ch.1–3) từ file “68 câu hỏi Kinh tế CT”. \
          Đáp án theo tài liệu gốc — nếu thấy câu nào nghi sai, hãy đối chiếu giáo trình.</p></footer>",
-        app.bank.len(),
-        app.bank.len() - added,
-        added
+        main,
+        main - added,
+        added,
+        app.bank.set88_ids().len()
     );
 }
 
@@ -135,9 +141,9 @@ fn home(app: &App, h: &mut String) {
     h.push_str("<section class=\"hero\"><h1>Tự luyện đề trắc nghiệm KTCT Mác – Lênin</h1>");
     let _ = write!(
         h,
-        "<p class=\"lead\">{} câu hỏi theo 6 chương. Mỗi đề {} câu; <b>mỗi lần mở đề, câu hỏi và thứ tự đáp án đều được xáo trộn</b>.</p>",
-        app.bank.len(),
-        TEST_SIZE
+        "<p class=\"lead\">{} câu hỏi theo 6 chương và bộ {} câu ôn giữa kỳ. <b>Mỗi lần mở đề, câu hỏi và thứ tự đáp án đều được xáo trộn</b>.</p>",
+        app.bank.main_len(),
+        app.bank.set88_ids().len()
     );
 
     let pr = app.mode == Mode::Practice;
@@ -168,16 +174,55 @@ fn home(app: &App, h: &mut String) {
         );
     }
 
-    // Đề giữa kỳ
+    // Ôn luyện giữa kỳ
     let _ = write!(
         h,
-        "<h2 class=\"sec\">Đề kiểm tra giữa kỳ</h2>\
-         <button class=\"card wide exam-card\" data-act=\"start:gk\"><span class=\"exam-top\"><b>Kiểm tra giữa kỳ · {}</b>{}</span>\
-         <span>{} câu chia đều cho Chương 1, 2, 3 · làm như thi thật: {} phút, chấm điểm khi nộp bài.</span></button>",
+        "<h2 class=\"sec\">Ôn luyện kiểm tra giữa kỳ <small>Chương 1–3 · luôn tính giờ như thi thật</small></h2><div class=\"grid mid\">\
+         <button class=\"card quick\" data-act=\"start:q\"><span class=\"exam-top\"><b>Đề nhanh ngẫu nhiên</b>{}</span>\
+         <span class=\"big-meta\">{} câu · {} phút</span>\
+         <span>Bốc ngẫu nhiên từ Ch.1–3 (gồm cả bộ 88 câu), chia đều 3 chương. Mỗi lần bấm là một đề mới.</span></button>\
+         <button class=\"card quick\" data-act=\"start:q88\"><span class=\"exam-top\"><b>Đề nhanh từ bộ 88 câu</b>{}</span>\
+         <span class=\"big-meta\">{} câu · {} phút</span>\
+         <span>Bốc ngẫu nhiên {} câu trong bộ 88 câu ôn giữa kỳ. Mỗi lần bấm là một đề mới.</span></button>\
+         <button class=\"card exam-card\" data-act=\"start:gk\"><span class=\"exam-top\"><b>Kiểm tra giữa kỳ · {}</b>{}</span>\
+         <span class=\"big-meta\">{} câu · {} phút</span>\
+         <span>Chia đều cho Chương 1, 2, 3; chấm điểm khi nộp bài.</span></button></div>",
+        best_badge(app, "q"),
+        QUICK_SIZE,
+        QUICK_MINUTES,
+        best_badge(app, "q88"),
+        QUICK_SIZE,
+        QUICK_MINUTES,
+        QUICK_SIZE,
         chapters_label(MIDTERM),
         best_badge(app, "gk"),
         TEST_SIZE,
         EXAM_MINUTES
+    );
+
+    // Bộ 88 câu
+    let n88 = app.bank.set88_ids().len();
+    let p1 = crate::bank::SET88_PART1.min(n88);
+    let _ = write!(
+        h,
+        "<h2 class=\"sec\">Bộ {} câu ôn giữa kỳ <small>file “68 câu hỏi Kinh tế CT” · xáo trộn câu và đáp án mỗi lần làm</small></h2>\
+         <div class=\"grid sets\">\
+         <button class=\"card test\" data-act=\"start:b88\"><span class=\"t-num\">Toàn bộ</span><span class=\"t-range\">{} câu · Ch.1–3</span>\
+         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button>\
+         <button class=\"card test\" data-act=\"start:b88-1\"><span class=\"t-num\">Phần Ch.1</span><span class=\"t-range\">{} câu</span>\
+         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button>\
+         <button class=\"card test\" data-act=\"start:b88-2\"><span class=\"t-num\">Phần Ch.2–3</span><span class=\"t-range\">{} câu</span>\
+         <span class=\"t-mix\">Thi thử: {} phút</span>{}</button></div>",
+        n88,
+        n88,
+        n88,
+        best_badge(app, "b88"),
+        p1,
+        p1,
+        best_badge(app, "b88-1"),
+        n88 - p1,
+        n88 - p1,
+        best_badge(app, "b88-2")
     );
 
     // Đề tự luyện nhiều chương
@@ -309,6 +354,13 @@ fn option_list(item: &Item, chosen: Option<usize>, reveal: bool, clickable: bool
 
 fn question_tags(app: &App, item: &Item) -> String {
     let q = &app.bank.questions[item.qid];
+    if q.set88 {
+        return format!(
+            "<span class=\"qsrc\"><span class=\"chip\">Chương {}</span><span class=\"chip b88\">Bộ 88 câu</span><span>{}</span></span>",
+            q.chapter,
+            app.bank.set88_label(item.qid).unwrap_or_default()
+        );
+    }
     format!(
         "<span class=\"qsrc\"><span class=\"chip\">Chương {}</span>{}<span>Câu số {} trong ngân hàng</span></span>",
         q.chapter,
@@ -566,6 +618,11 @@ mod tests {
         let mut app = App::new(bank, Saved::default(), 0.0, 420);
         let home = render(&app);
         assert!(home.contains("Kiểm tra giữa kỳ") && home.contains("data-act=\"start:t7\""));
+        assert!(home.contains("data-act=\"start:q\"") && home.contains("data-act=\"start:b88-2\"") && home.contains("Phần Ch.2–3"));
+        app.dispatch("start:q88", 0.5);
+        let qq = render(&app);
+        assert!(qq.contains("Câu 1/10") && qq.contains("Bộ 88 câu") && qq.contains("10:00"));
+        app.dispatch("home", 0.6);
         assert!(home.contains("Chương 6") && home.contains("data-act=\"start:c6\""));
         assert!(home.contains("Chưa có lượt làm bài nào"));
         app.dispatch("start:t1", 1.0);

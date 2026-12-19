@@ -11,7 +11,13 @@
   (trong đó 50 câu tính toán c, v, m, m', p', lợi tức, địa tô, lượng tiền lưu thông… có đáp án tính bằng code).
 - **Đề tự luyện** (mỗi đề gồm từ 2 chương trở lên, số câu chia đều cho các chương):
   Ch.1+2, Ch.2+3, Ch.3+4, Ch.4+5, Ch.5+6, Ch.4–6, Tổng hợp Ch.1–6.
-- **Đề kiểm tra giữa kỳ**: Chương 1–3, 50 câu, làm như thi thật (60 phút).
+- **Ôn luyện kiểm tra giữa kỳ (Ch.1–3)**, luôn tính giờ như thi thật:
+  - **Đề nhanh ngẫu nhiên**: 10 câu · 10 phút, chia đều Ch.1–3 (lấy cả ngân hàng chính và bộ 88 câu), mỗi lần bấm là một đề mới.
+  - **Đề nhanh từ bộ 88 câu**: 10 câu · 10 phút, bốc ngẫu nhiên trong bộ 88 câu.
+  - **Kiểm tra giữa kỳ**: 50 câu · 60 phút.
+- **Bộ 88 câu ôn giữa kỳ** (file “68 câu hỏi Kinh tế CT”: phần Ch.1 20 câu + phần Ch.2–3 68 câu) là bộ đề riêng:
+  làm toàn bộ, chỉ phần Ch.1 hoặc chỉ phần Ch.2–3; câu và đáp án xáo trộn mỗi lần làm; thi thử 1 phút/câu.
+  Bộ này không trộn vào đề theo chương / đề tự luyện.
 - **Luyện theo chương**: mỗi lượt 50 câu của một chương.
 - **Xáo trộn mỗi lần làm**: bốc câu ngẫu nhiên, đảo thứ tự câu và thứ tự đáp án. Phương án dạng
   “Cả a và c” được giữ vị trí và tự đổi chữ cái cho khớp với thứ tự mới.
@@ -66,4 +72,4 @@ Các câu cách nhau bởi một dòng trống. Lệnh `cargo test` sẽ báo l�
 
 ## Nguồn câu hỏi
 
-689 câu lấy từ tài liệu “KTCT 689 câu (đã khoanh đáp án)” — tài liệu gốc ghi rõ đây là câu hỏi theo **chương trình KTCT cũ**; các câu này đã được xếp vào chương gần nhất của giáo trình mới. 310 câu còn lại (đánh dấu “Bổ sung” trong ứng dụng) được soạn dựa trên tài liệu tóm tắt môn học theo giáo trình Bộ GD&ĐT (2021). Hãy đối chiếu giáo trình khi thấy đáp án nào đáng ngờ.
+689 câu lấy từ tài liệu “KTCT 689 câu (đã khoanh đáp án)” — tài liệu gốc ghi rõ đây là câu hỏi theo **chương trình KTCT cũ**; các câu này đã được xếp vào chương gần nhất của giáo trình mới. 310 câu còn lại (đánh dấu “Bổ sung” trong ứng dụng) được soạn dựa trên tài liệu tóm tắt môn học theo giáo trình Bộ GD&ĐT (2021). Bộ 88 câu lấy từ file “68 câu hỏi Kinh tế CT” (đáp án theo chữ in đậm; đã sửa lỗi chính tả và sửa đáp án phần Ch.2–3 câu 63 thành “TSX giản đơn và TSX mở rộng”). Hãy đối chiếu giáo trình khi thấy đáp án nào đáng ngờ.
