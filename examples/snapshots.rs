@@ -12,9 +12,9 @@ fn main() {
     let save = |name: &str, app: &App| std::fs::write(format!("{out}/{name}.html"), page(&render(app))).unwrap();
     let t0 = 1_796_631_240_000.0;
     let mut app = App::new(parse_bank(BANK_SRC).unwrap(), Saved::default(), t0, 420);
-    for (code, n) in [("t1", 41), ("c3", 28)] {
+    for (code, n) in [("t1", 16), ("c3", 11)] {
         app.dispatch(&format!("start:{code}"), t0);
-        for i in 0..50 {
+        for i in 0..20 {
             let it = app.attempt.as_ref().unwrap().items[i].clone();
             let pick = if i < n { it.answer } else { (it.answer + 1) % it.options.len() };
             app.dispatch(&format!("goto:{i}"), t0);

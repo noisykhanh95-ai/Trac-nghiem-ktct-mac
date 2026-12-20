@@ -9,20 +9,20 @@
 - **999 câu hỏi** sắp theo **6 chương** của giáo trình Kinh tế chính trị Mác – Lênin (Bộ GD&ĐT, 2021):
   689 câu từ bộ “689 câu KTCT” có đáp án khoanh sẵn + 310 câu soạn bổ sung từ tài liệu tóm tắt môn học
   (trong đó 50 câu tính toán c, v, m, m', p', lợi tức, địa tô, lượng tiền lưu thông… có đáp án tính bằng code).
-- **Đề tự luyện** (mỗi đề gồm từ 2 chương trở lên, số câu chia đều cho các chương):
+- **Đề tự luyện** (mỗi đề 20 câu, gồm từ 2 chương trở lên, số câu chia đều cho các chương):
   Ch.1+2, Ch.2+3, Ch.3+4, Ch.4+5, Ch.5+6, Ch.4–6, Tổng hợp Ch.1–6.
 - **Ôn luyện kiểm tra giữa kỳ (Ch.1–3)**, có đồng hồ đếm ngược (đề nhanh: chọn xong thấy ngay đáp án đúng):
   - **Đề nhanh ngẫu nhiên**: 10 câu · 10 phút, chia đều Ch.1–3 (lấy cả ngân hàng chính và bộ 88 câu), mỗi lần bấm là một đề mới.
   - **Đề nhanh từ bộ 88 câu**: 10 câu · 10 phút, bốc ngẫu nhiên trong bộ 88 câu.
-  - **Kiểm tra giữa kỳ**: 50 câu · 60 phút.
+  - **Kiểm tra giữa kỳ**: 20 câu · 20 phút.
 - **Bộ 88 câu ôn giữa kỳ** (file “68 câu hỏi Kinh tế CT”: phần Ch.1 20 câu + phần Ch.2–3 68 câu) là bộ đề riêng:
   làm toàn bộ, chỉ phần Ch.1 hoặc chỉ phần Ch.2–3; luôn ở chế độ **luyện tập** (chọn xong thấy ngay đáp án đúng); câu và đáp án xáo trộn mỗi lần làm.
   Bộ này không trộn vào đề theo chương / đề tự luyện.
-- **Luyện theo chương**: mỗi lượt 50 câu của một chương.
+- **Luyện theo chương**: mỗi lượt 20 câu của một chương.
 - **Xáo trộn mỗi lần làm**: bốc câu ngẫu nhiên, đảo thứ tự câu và thứ tự đáp án. Phương án dạng
   “Cả a và c” được giữ vị trí và tự đổi chữ cái cho khớp với thứ tự mới.
 - **Ôn câu làm sai**: tự gom các câu từng làm sai; làm đúng thì câu được gỡ khỏi danh sách.
-- Hai chế độ **Luyện tập** (thấy đáp án ngay) và **Thi thử** (60 phút, chấm khi nộp).
+- Hai chế độ **Luyện tập** (thấy đáp án ngay) và **Thi thử** (20 phút cho đề 20 câu, chấm khi nộp).
 - Chấm **thang điểm 10**, bảng kết quả **theo chương** (Tốt / Khá / Cần ôn), lịch sử và điểm cao nhất lưu trên trình duyệt.
 
 ## Cấu trúc

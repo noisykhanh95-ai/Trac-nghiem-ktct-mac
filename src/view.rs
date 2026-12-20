@@ -2,7 +2,7 @@
 
 use crate::bank::CHAPTERS;
 use crate::quiz::{
-    chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE,
+    chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
 };
 use crate::storage::Mode;
 use std::fmt::Write;
@@ -265,7 +265,7 @@ fn home(app: &App, h: &mut String) {
             h,
             "<button class=\"card wide accent\" data-act=\"start:wrong\"><b>Ôn câu làm sai</b>\
              <span>Đang lưu {} câu bạn từng làm sai; mỗi lượt tối đa {} câu. Làm đúng thì câu được gỡ khỏi danh sách.</span></button>",
-            wc, TEST_SIZE
+            wc, WRONG_SIZE
         );
     } else {
         h.push_str(
@@ -625,7 +625,7 @@ mod tests {
         assert!(home.contains("Chưa có lượt làm bài nào"));
         app.dispatch("start:t1", 1.0);
         let q = render(&app);
-        assert!(q.contains("Câu 1/50") && q.contains("data-act=\"answer:3\"") && q.contains("chip"));
+        assert!(q.contains("Câu 1/20") && q.contains("data-act=\"answer:3\"") && q.contains("chip"));
         let wrong = (app.attempt.as_ref().unwrap().items[0].answer + 1) % 4;
         app.dispatch(&format!("answer:{wrong}"), 2.0);
         assert!(render(&app).contains("Chưa đúng"));

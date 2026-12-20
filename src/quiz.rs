@@ -6,8 +6,12 @@ use crate::rng::Rng;
 use crate::shuffle::shuffle_options;
 use crate::storage::{HistoryEntry, Mode, Saved};
 
-pub const TEST_SIZE: usize = 50;
-pub const EXAM_MINUTES: u64 = 60;
+/// Số câu của đề tự luyện, luyện theo chương và kiểm tra giữa kỳ.
+pub const TEST_SIZE: usize = 20;
+/// Thời gian thi thử cho đề 20 câu (1 phút/câu).
+pub const EXAM_MINUTES: u64 = 20;
+/// Số câu tối đa mỗi lượt ôn câu làm sai.
+pub const WRONG_SIZE: usize = 50;
 /// Đề nhanh ôn giữa kỳ: 10 câu, 10 phút.
 pub const QUICK_SIZE: usize = 10;
 pub const QUICK_MINUTES: u64 = 10;
@@ -312,7 +316,7 @@ impl App {
                 if w.is_empty() {
                     return NO_CHANGE;
                 }
-                (rng.sample(&w, TEST_SIZE), "Ôn lại câu làm sai".to_string())
+                (rng.sample(&w, WRONG_SIZE), "Ôn lại câu làm sai".to_string())
             }
         };
         // Đề giữa kỳ luôn làm như thi thật; bộ 88 câu và đề nhanh 10 câu luôn là luyện tập
@@ -631,13 +635,15 @@ mod tests {
         assert_eq!(split_even(50, 2), vec![25, 25]);
         assert_eq!(split_even(50, 3), vec![17, 17, 16]);
         assert_eq!(split_even(50, 6), vec![9, 9, 8, 8, 8, 8]);
+        assert_eq!(split_even(TEST_SIZE, 3), vec![7, 7, 6]);
+        assert_eq!(split_even(TEST_SIZE, 6), vec![4, 4, 3, 3, 3, 3]);
         assert_eq!(chapters_label(&[1, 2]), "Ch.1 + Ch.2");
         assert_eq!(chapters_label(&[4, 5, 6]), "Ch.4–6");
         assert_eq!(chapters_label(&[1, 2, 3, 4, 5, 6]), "Tổng hợp Ch.1–6");
     }
 
     #[test]
-    fn every_test_has_50_distinct_questions_from_right_chapters() {
+    fn every_test_has_20_distinct_questions_from_right_chapters() {
         let mut a = app();
         let mut tests: Vec<(String, Vec<u8>)> = vec![("gk".into(), MIDTERM.to_vec())];
         for k in 0..PRACTICE_SETS.len() {
@@ -649,9 +655,9 @@ mod tests {
         for (i, (code, chs)) in tests.iter().enumerate() {
             assert_eq!(a.dispatch(&format!("start:{code}"), 1000.0 + i as f64), RENDER_TOP, "{code}");
             let at = a.attempt.as_ref().unwrap();
-            assert_eq!(at.len(), 50, "{code}");
+            assert_eq!(at.len(), TEST_SIZE, "{code}");
             let ids: BTreeSet<usize> = at.items.iter().map(|it| it.qid).collect();
-            assert_eq!(ids.len(), 50, "{code}: câu trùng");
+            assert_eq!(ids.len(), TEST_SIZE, "{code}: câu trùng");
             let got: BTreeSet<u8> = chapters_of(&a).into_iter().collect();
             let want: BTreeSet<u8> = chs.iter().copied().collect();
             assert_eq!(got, want, "{code}: phải có câu của mọi chương trong đề");
@@ -782,7 +788,7 @@ mod tests {
         assert_eq!((at.correct(), at.wrong()), (1, 1));
         let num1 = a.bank.questions[it1.qid].num;
         assert!(a.saved.wrong.contains(&num1));
-        assert_eq!(a.saved.best["t1"], (1, 50));
+        assert_eq!(a.saved.best["t1"], (1, 20));
         assert!(a.take_saved_dirty());
         a.dispatch("home", 62_000.0);
         assert_eq!(a.wrong_count(), 1);
@@ -804,8 +810,8 @@ mod tests {
         assert_eq!(a.dispatch("answer:1", 6_100.0), RENDER);
         assert_eq!(a.attempt.as_ref().unwrap().answers[0], Some(1));
         assert_eq!(a.tick(10_000.0), 1);
-        assert_eq!(a.timer_text(), "59:55");
-        assert_eq!(a.tick(5_000.0 + 3_600_000.0), 2);
+        assert_eq!(a.timer_text(), "19:55");
+        assert_eq!(a.tick(5_000.0 + 1_200_000.0), 2);
         assert_eq!(a.screen, Screen::Result);
         assert!(a.attempt.as_ref().unwrap().timed_out);
     }
