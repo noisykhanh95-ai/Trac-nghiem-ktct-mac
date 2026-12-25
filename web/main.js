@@ -73,7 +73,7 @@
   }
 
   async function start() {
-    const url = "app.wasm";
+    const url = "app.wasm?v=__BUILD__";
     let instance;
     try {
       if (WebAssembly.instantiateStreaming) {

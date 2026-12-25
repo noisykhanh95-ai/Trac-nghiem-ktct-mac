@@ -37,6 +37,8 @@ jobs:
           cp web/index.html web/style.css web/main.js dist/
           cp target/wasm32-unknown-unknown/release/trac_nghiem_ktct_mac.wasm dist/app.wasm
           touch dist/.nojekyll
+          # Gắn mã phiên bản để trình duyệt luôn tải bản mới sau mỗi lần cập nhật
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" dist/index.html dist/main.js
           ls -la dist
 
       - uses: actions/configure-pages@v5
