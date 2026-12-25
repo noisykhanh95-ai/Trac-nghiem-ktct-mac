@@ -40,6 +40,8 @@ pub enum TestKind {
     Quick(u8),
     /// Đề thi cuối kỳ (35 câu trắc nghiệm): 0 = thi thật 40 phút, 1 = luyện tập (xem đáp án ngay).
     Final(u8),
+    /// Đề cuối kỳ ngẫu nhiên: 35 câu bốc từ ngân hàng 999 câu theo ma trận; 0 = thi thật, 1 = luyện tập.
+    FinalRandom(u8),
 }
 
 impl TestKind {
@@ -55,6 +57,8 @@ impl TestKind {
             TestKind::Quick(_) => "q88".into(),
             TestKind::Final(0) => "ck".into(),
             TestKind::Final(_) => "ck-lt".into(),
+            TestKind::FinalRandom(0) => "ckr".into(),
+            TestKind::FinalRandom(_) => "ckr-lt".into(),
         }
     }
     pub fn chapters(&self) -> Vec<u8> {
@@ -64,7 +68,7 @@ impl TestKind {
             TestKind::Midterm | TestKind::Quick(_) => MIDTERM.to_vec(),
             TestKind::Set88(1) => vec![1],
             TestKind::Set88(_) => vec![1, 2, 3],
-            TestKind::Wrong | TestKind::Final(_) => (1..=CHAPTERS as u8).collect(),
+            TestKind::Wrong | TestKind::Final(_) | TestKind::FinalRandom(_) => (1..=CHAPTERS as u8).collect(),
         }
     }
 }
@@ -118,6 +122,8 @@ pub struct Attempt {
     pub confirm_submit: bool,
     pub review_only_wrong: bool,
     pub timed_out: bool,
+    /// Câu tự luận kèm theo (chỉ số trong `final_exam::ESSAYS`), với đề cuối kỳ.
+    pub essay: Option<usize>,
 }
 
 impl Attempt {
@@ -270,11 +276,28 @@ impl App {
         ids
     }
 
+    /// Đề cuối kỳ ngẫu nhiên: số câu từng chương theo ma trận; Chương 3 luôn có đúng 1 bài toán (mục 2.6).
+    pub fn pick_final_random(&self, rng: &mut Rng) -> Vec<usize> {
+        let mut ids = Vec::new();
+        for (ch, n) in crate::final_exam::MATRIX {
+            let pool = self.bank.chapter_ids(ch);
+            if ch == 3 {
+                let (calc, other): (Vec<usize>, Vec<usize>) = pool.into_iter().partition(|&i| self.bank.questions[i].is_calc());
+                ids.extend(rng.sample(&calc, 1));
+                ids.extend(rng.sample(&other, n - 1));
+            } else {
+                ids.extend(rng.sample(&pool, n));
+            }
+        }
+        rng.shuffle(&mut ids);
+        ids
+    }
+
     /// Thời gian làm bài (phút) ở chế độ thi thử.
     pub fn minutes_for(kind: &TestKind, len: usize) -> u64 {
         match kind {
             TestKind::Quick(_) => QUICK_MINUTES,
-            TestKind::Final(_) => crate::final_exam::FINAL_MINUTES,
+            TestKind::Final(_) | TestKind::FinalRandom(_) => crate::final_exam::FINAL_MINUTES,
             TestKind::Set88(_) => len as u64, // 1 phút/câu
             _ => EXAM_MINUTES,
         }
@@ -325,6 +348,13 @@ impl App {
                 let title = if *v == 0 { "Đề thi cuối kỳ · thi thật" } else { "Đề thi cuối kỳ · luyện tập" };
                 (ids, title.to_string())
             }
+            TestKind::FinalRandom(v) => {
+                if *v > 1 {
+                    return NO_CHANGE;
+                }
+                let title = if *v == 0 { "Đề cuối kỳ ngẫu nhiên · thi thật" } else { "Đề cuối kỳ ngẫu nhiên · luyện tập" };
+                (self.pick_final_random(&mut rng), title.to_string())
+            }
             TestKind::Wrong => {
                 let w = self.wrong_ids();
                 if w.is_empty() {
@@ -336,12 +366,20 @@ impl App {
         // Đề giữa kỳ luôn làm như thi thật; bộ 88 câu và đề nhanh 10 câu luôn là luyện tập
         // (chọn xong thấy ngay đáp án đúng) — riêng đề nhanh vẫn đếm ngược 10 phút.
         let mode = match kind {
-            TestKind::Midterm | TestKind::Final(0) => Mode::Exam,
-            TestKind::Set88(_) | TestKind::Quick(_) | TestKind::Final(_) => Mode::Practice,
+            TestKind::Midterm | TestKind::Final(0) | TestKind::FinalRandom(0) => Mode::Exam,
+            TestKind::Set88(_) | TestKind::Quick(_) | TestKind::Final(_) | TestKind::FinalRandom(_) => Mode::Practice,
             _ => self.mode,
+        };
+        let essay = match kind {
+            TestKind::Final(_) => Some(0),
+            TestKind::FinalRandom(_) => Some(rng.below(crate::final_exam::ESSAYS.len())),
+            _ => None,
         };
         let items = self.make_items(&qids, &mut rng);
         self.begin(kind, title, items, mode);
+        if let Some(a) = self.attempt.as_mut() {
+            a.essay = essay;
+        }
         RENDER_TOP
     }
 
@@ -362,6 +400,7 @@ impl App {
             confirm_submit: false,
             review_only_wrong: false,
             timed_out: false,
+            essay: None,
         });
         self.screen = Screen::Quiz;
     }
@@ -541,6 +580,8 @@ impl App {
                     "q88" => Some(TestKind::Quick(1)),
                     "ck" => Some(TestKind::Final(0)),
                     "ck-lt" => Some(TestKind::Final(1)),
+                    "ckr" => Some(TestKind::FinalRandom(0)),
+                    "ckr-lt" => Some(TestKind::FinalRandom(1)),
                     a if a.starts_with('t') => a[1..].parse::<usize>().ok().filter(|&k| k >= 1).map(|k| TestKind::Practice(k - 1)),
                     a if a.starts_with('c') => a[1..].parse::<u8>().ok().map(TestKind::Chapter),
                     _ => None,
@@ -595,12 +636,15 @@ impl App {
                 let Some(a) = self.attempt.as_ref().filter(|a| a.finished()) else {
                     return NO_CHANGE;
                 };
-                let (kind, title, mode) = (a.kind.clone(), a.title.clone(), a.mode);
+                let (kind, title, mode, essay) = (a.kind.clone(), a.title.clone(), a.mode, a.essay);
                 let mut qids: Vec<usize> = a.items.iter().map(|it| it.qid).collect();
                 let mut rng = self.next_rng();
                 rng.shuffle(&mut qids);
                 let items = self.make_items(&qids, &mut rng);
                 self.begin(kind, title, items, mode);
+                if let Some(a) = self.attempt.as_mut() {
+                    a.essay = essay;
+                }
                 RENDER_TOP
             }
             "home" => {
@@ -781,6 +825,41 @@ mod tests {
     }
 
     #[test]
+    fn final_random_follows_matrix() {
+        let mut a = app();
+        let mut essays = BTreeSet::new();
+        let mut sets = BTreeSet::new();
+        for k in 0..30 {
+            assert_eq!(a.dispatch("start:ckr", 100.0 + k as f64), RENDER_TOP);
+            let at = a.attempt.as_ref().unwrap();
+            assert_eq!(at.len(), 35);
+            assert_eq!(at.mode, Mode::Exam);
+            let mut per = [0usize; 7];
+            for it in &at.items {
+                let q = &a.bank.questions[it.qid];
+                assert!(!q.set88 && !q.final_exam, "chỉ lấy từ ngân hàng 999 câu");
+                per[q.chapter as usize] += 1;
+            }
+            assert_eq!(&per[1..], &[3, 8, 9, 4, 5, 6]);
+            let calc = at.items.iter().filter(|it| a.bank.questions[it.qid].is_calc()).count();
+            assert_eq!(calc, 1, "đúng 1 bài toán");
+            let ids: BTreeSet<usize> = at.items.iter().map(|it| it.qid).collect();
+            assert_eq!(ids.len(), 35);
+            essays.insert(at.essay.unwrap());
+            sets.insert(ids.into_iter().collect::<Vec<_>>());
+            a.dispatch("home", 0.0);
+        }
+        assert_eq!(essays.len(), 3, "câu tự luận đổi giữa 3 câu");
+        assert_eq!(sets.len(), 30, "mỗi lần một đề khác");
+        a.dispatch("start:ckr-lt", 0.0);
+        assert_eq!(a.attempt.as_ref().unwrap().mode, Mode::Practice);
+        a.dispatch("confirm_submit", 1.0);
+        let e = a.attempt.as_ref().unwrap().essay;
+        a.dispatch("retry", 2.0);
+        assert_eq!(a.attempt.as_ref().unwrap().essay, e, "làm lại giữ nguyên câu tự luận");
+    }
+
+    #[test]
     fn midterm_is_always_exam_mode() {
         let mut a = app();
         assert_eq!(a.mode, Mode::Practice);
@@ -878,7 +957,7 @@ mod tests {
     #[test]
     fn invalid_starts_do_nothing() {
         let mut a = app();
-        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong", "start:b88-3", "start:q2", "start:ck-x"] {
+        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong", "start:b88-3", "start:q2", "start:ck-x", "start:ckr-2"] {
             assert_eq!(a.dispatch(bad, 0.0), NO_CHANGE, "{bad}");
         }
     }

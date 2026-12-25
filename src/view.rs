@@ -1,7 +1,7 @@
 //! Sinh giao diện HTML từ trạng thái ứng dụng. JS chỉ gắn chuỗi này vào trang.
 
 use crate::bank::CHAPTERS;
-use crate::final_exam::{ESSAY_POINTS, ESSAY_PROMPT, ESSAY_RUBRIC, ESSAY_SOURCE, FINAL_MINUTES, MCQ_POINTS};
+use crate::final_exam::{ESSAYS, ESSAY_POINTS, FINAL_MINUTES, MATRIX, MCQ_POINTS};
 use crate::quiz::{
     chapters_label, App, TestKind, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
 };
@@ -181,14 +181,24 @@ fn home(app: &App, h: &mut String) {
         let _ = write!(
             h,
             "<h2 class=\"sec\">Đề thi cuối kỳ <small>theo ma trận đề thi · {nf} câu trắc nghiệm + 1 câu tự luận</small></h2><div class=\"grid mid\">\
-             <button class=\"card exam-card\" data-act=\"start:ck\"><span class=\"exam-top\"><b>Thi thật</b>{}</span>\
+             <button class=\"card exam-card\" data-act=\"start:ck\"><span class=\"exam-top\"><b>Đề cố định · thi thật</b>{}</span>\
              <span class=\"big-meta\">{nf} câu · {FINAL_MINUTES} phút</span>\
              <span>Đếm ngược {FINAL_MINUTES} phút, nộp bài mới xem đáp án. Sau khi nộp có câu tự luận ({ESSAY_POINTS} điểm) kèm đáp án từ khóa.</span></button>\
-             <button class=\"card quick\" data-act=\"start:ck-lt\"><span class=\"exam-top\"><b>Luyện tập</b>{}</span>\
+             <button class=\"card quick\" data-act=\"start:ck-lt\"><span class=\"exam-top\"><b>Đề cố định · luyện tập</b>{}</span>\
              <span class=\"big-meta\">{nf} câu · không giới hạn thời gian</span>\
-             <span>Chọn xong thấy ngay đáp án đúng. Câu hỏi và đáp án xáo trộn mỗi lần làm.</span></button></div>",
+             <span>Chọn xong thấy ngay đáp án đúng. Câu hỏi và đáp án xáo trộn mỗi lần làm.</span></button>\
+             <button class=\"card exam-card\" data-act=\"start:ckr\"><span class=\"exam-top\"><b>Đề ngẫu nhiên · thi thật</b>{}</span>\
+             <span class=\"big-meta\">35 câu · {FINAL_MINUTES} phút · mỗi lần một đề mới</span>\
+             <span>Bốc từ ngân hàng {} câu đúng số câu từng chương của ma trận ({}), luôn có 1 bài toán. Câu tự luận đổi ngẫu nhiên trong 3 câu hỏi ôn tập Chương 5.</span></button>\
+             <button class=\"card quick\" data-act=\"start:ckr-lt\"><span class=\"exam-top\"><b>Đề ngẫu nhiên · luyện tập</b>{}</span>\
+             <span class=\"big-meta\">35 câu · không giới hạn thời gian</span>\
+             <span>Cùng cách bốc câu theo ma trận, chọn xong thấy ngay đáp án đúng.</span></button></div>",
             best_badge(app, "ck"),
             best_badge(app, "ck-lt"),
+            best_badge(app, "ckr"),
+            app.bank.main_len(),
+            MATRIX.iter().map(|(c, n)| format!("Ch.{c}: {n}")).collect::<Vec<_>>().join(" · "),
+            best_badge(app, "ckr-lt"),
         );
     }
 
@@ -536,7 +546,7 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
         clock(a.elapsed_s(app.now_ms)),
     );
 
-    if matches!(a.kind, TestKind::Final(_)) {
+    if matches!(a.kind, TestKind::Final(_) | TestKind::FinalRandom(_)) {
         let _ = write!(
             h,
             "<p class=\"r-note ck\">Phần trắc nghiệm: {c}/{} câu đúng = <b>{}/{} điểm</b> (thang 100 của đề, chưa tính câu tự luận {} điểm).</p>",
@@ -578,12 +588,13 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
         } else {
             ""
         },
-        if matches!(a.kind, TestKind::Final(_)) { essay_block() } else { String::new() }
+        a.essay.map(essay_block).unwrap_or_default()
     );
 }
 
 /// Câu tự luận của đề cuối kỳ: đề bài + đáp án từ khóa (ẩn, bấm để xem).
-fn essay_block() -> String {
+fn essay_block(idx: usize) -> String {
+    let essay = &ESSAYS[idx.min(ESSAYS.len() - 1)];
     let mut h = String::new();
     let _ = write!(
         h,
@@ -593,10 +604,10 @@ fn essay_block() -> String {
          <details><summary>Xem đáp án từ khóa và thang điểm</summary>\
          <p class=\"muted\">Đủ điểm một ý khi nêu đúng từ khóa và có phân tích; chỉ liệt kê từ khóa được tối đa một nửa số điểm của ý.</p>\
          <table class=\"bych rubric\"><thead><tr><th>Ý</th><th>Từ khóa cần đạt</th><th>Điểm</th></tr></thead><tbody>",
-        esc(ESSAY_PROMPT),
-        esc(ESSAY_SOURCE)
+        esc(essay.prompt),
+        esc(essay.source)
     );
-    for (title, kw, pts) in ESSAY_RUBRIC {
+    for &(title, kw, pts) in essay.rubric {
         let _ = write!(h, "<tr><td><b>{}</b></td><td>{}</td><td>{pts}</td></tr>", esc(title), esc(kw));
     }
     let _ = write!(h, "<tr><td><b>Tổng</b></td><td></td><td><b>{ESSAY_POINTS}</b></td></tr></tbody></table></details></section>");
@@ -676,6 +687,14 @@ mod tests {
         assert!(home.contains("Kiểm tra giữa kỳ") && home.contains("data-act=\"start:t7\""));
         assert!(home.contains("data-act=\"start:q\"") && home.contains("data-act=\"start:b88-2\"") && home.contains("Phần Ch.2–3"));
         assert!(home.contains("data-act=\"start:ck\"") && home.contains("data-act=\"start:ck-lt\""));
+        assert!(home.contains("data-act=\"start:ckr\"") && home.contains("Ch.3: 9"));
+        for code in ["ckr", "ckr-lt"] {
+            app.dispatch(&format!("start:{code}"), 0.05);
+            app.dispatch("confirm_submit", 0.06);
+            let r = render(&app);
+            assert!(r.contains("Câu 36") && r.contains("/70 điểm") && r.contains("Câu hỏi ôn tập số"), "{code}");
+            app.dispatch("home", 0.07);
+        }
         app.dispatch("start:ck", 0.1);
         assert!(render(&app).contains("Đề cuối kỳ") && render(&app).contains("40:00"));
         app.dispatch("confirm_submit", 0.2);

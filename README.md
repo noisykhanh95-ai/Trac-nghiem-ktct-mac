@@ -13,6 +13,8 @@
   Ch.1+2, Ch.2+3, Ch.3+4, Ch.4+5, Ch.5+6, Ch.4–6, Tổng hợp Ch.1–6.
 - **Đề thi cuối kỳ** soạn theo ma trận đề thi và đề mẫu: 35 câu trắc nghiệm (2 điểm/câu) — làm *thi thật* (40 phút, nộp mới xem đáp án)
   hoặc *luyện tập* (xem đáp án ngay); sau khi nộp có câu tự luận 30 điểm (câu hỏi ôn tập 1 cuối Chương 5) kèm đáp án từ khóa.
+- **Đề cuối kỳ ngẫu nhiên theo ma trận**: mỗi lần bốc 35 câu mới từ ngân hàng 999 câu đúng số câu từng chương của ma trận
+  (Ch.1: 3 · Ch.2: 8 · Ch.3: 9 · Ch.4: 4 · Ch.5: 5 · Ch.6: 6), luôn có 1 bài toán; câu tự luận đổi ngẫu nhiên giữa 3 câu hỏi ôn tập Chương 5, mỗi câu có đáp án từ khóa.
 - **Ôn luyện kiểm tra giữa kỳ (Ch.1–3)**, có đồng hồ đếm ngược (đề nhanh: chọn xong thấy ngay đáp án đúng):
   - **Đề nhanh ngẫu nhiên**: 10 câu · 10 phút, chia đều Ch.1–3 (lấy cả ngân hàng chính và bộ 88 câu), mỗi lần bấm là một đề mới.
   - **Đề nhanh từ bộ 88 câu**: 10 câu · 10 phút, bốc ngẫu nhiên trong bộ 88 câu.

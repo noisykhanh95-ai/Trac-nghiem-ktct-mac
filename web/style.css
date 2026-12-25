@@ -241,3 +241,5 @@ kbd { font: 12px/1 ui-monospace, Consolas, monospace; background: #f1ede5; borde
 .essay summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 6px 0; }
 .rubric td { vertical-align: top; line-height: 1.5; }
 .rubric td:last-child { text-align: center; font-weight: 700; white-space: nowrap; }
+.grid.final { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .grid.final { grid-template-columns: 1fr; } }

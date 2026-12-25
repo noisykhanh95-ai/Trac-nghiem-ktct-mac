@@ -41,6 +41,15 @@ pub struct Bank {
     pub chapter_titles: Vec<String>,
 }
 
+impl Question {
+    /// Câu tính toán (bài toán ứng dụng, mục 2.6 của ma trận): câu Chương 3 có số liệu.
+    pub fn is_calc(&self) -> bool {
+        self.chapter == 3
+            && self.stem.chars().any(|c| c.is_ascii_digit())
+            && (self.stem.contains("USD") || self.stem.contains("giờ") || self.stem.contains("m' ="))
+    }
+}
+
 impl Bank {
     pub fn len(&self) -> usize {
         self.questions.len()
@@ -238,6 +247,8 @@ mod tests {
         assert!(b.main_len() >= 999);
         assert_eq!(b.set88_ids().len(), 88);
         assert_eq!(b.final_ids().len(), 35);
+        let calc = b.chapter_ids(3).into_iter().filter(|&i| b.questions[i].is_calc()).count();
+        assert!(calc >= 30, "đủ câu tính toán cho đề cuối kỳ ngẫu nhiên: {calc}");
         assert_eq!(b.final_no(b.final_ids()[15]), Some(16));
         assert!(b.final_ids().iter().all(|&i| !b.questions[i].set88 && !b.questions[i].added));
         assert_eq!(b.set88_label(b.set88_ids()[3]).as_deref(), Some("Phần Ch.1 · câu 4"));
