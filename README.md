@@ -11,6 +11,8 @@
   (trong đó 50 câu tính toán c, v, m, m', p', lợi tức, địa tô, lượng tiền lưu thông… có đáp án tính bằng code).
 - **Đề tự luyện** (mỗi đề 20 câu, gồm từ 2 chương trở lên, số câu chia đều cho các chương):
   Ch.1+2, Ch.2+3, Ch.3+4, Ch.4+5, Ch.5+6, Ch.4–6, Tổng hợp Ch.1–6.
+- **Đề thi cuối kỳ** soạn theo ma trận đề thi và đề mẫu: 35 câu trắc nghiệm (2 điểm/câu) — làm *thi thật* (40 phút, nộp mới xem đáp án)
+  hoặc *luyện tập* (xem đáp án ngay); sau khi nộp có câu tự luận 30 điểm (câu hỏi ôn tập 1 cuối Chương 5) kèm đáp án từ khóa.
 - **Ôn luyện kiểm tra giữa kỳ (Ch.1–3)**, có đồng hồ đếm ngược (đề nhanh: chọn xong thấy ngay đáp án đúng):
   - **Đề nhanh ngẫu nhiên**: 10 câu · 10 phút, chia đều Ch.1–3 (lấy cả ngân hàng chính và bộ 88 câu), mỗi lần bấm là một đề mới.
   - **Đề nhanh từ bộ 88 câu**: 10 câu · 10 phút, bốc ngẫu nhiên trong bộ 88 câu.

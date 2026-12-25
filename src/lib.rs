@@ -4,6 +4,7 @@
 //! Lớp JavaScript (`web/main.js`) chỉ chuyển sự kiện vào và gắn HTML ra trang.
 
 pub mod bank;
+pub mod final_exam;
 pub mod quiz;
 pub mod rng;
 pub mod shuffle;

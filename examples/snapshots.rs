@@ -43,4 +43,12 @@ fn main() {
     save("result", &app);
     app.dispatch("review:wrong", t0);
     save("review", &app);
+    app.dispatch("home", t0);
+    app.dispatch("start:ck", t0);
+    for i in 0..30 { let it = app.attempt.as_ref().unwrap().items[i].clone(); app.dispatch(&format!("goto:{i}"), t0); app.dispatch(&format!("answer:{}", if i % 5 == 0 { (it.answer + 1) % 4 } else { it.answer }), t0); }
+    app.dispatch("submit", t0 + 1_900_000.0);
+    app.dispatch("confirm_submit", t0 + 1_900_000.0);
+    save("final", &app);
+    app.dispatch("home", t0);
+    save("home2", &app);
 }

@@ -1,8 +1,9 @@
 //! Sinh giao diện HTML từ trạng thái ứng dụng. JS chỉ gắn chuỗi này vào trang.
 
 use crate::bank::CHAPTERS;
+use crate::final_exam::{ESSAY_POINTS, ESSAY_PROMPT, ESSAY_RUBRIC, ESSAY_SOURCE, FINAL_MINUTES, MCQ_POINTS};
 use crate::quiz::{
-    chapters_label, App, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
+    chapters_label, App, TestKind, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
 };
 use crate::storage::Mode;
 use std::fmt::Write;
@@ -111,7 +112,7 @@ fn footer(app: &App, h: &mut String) {
         h,
         "<footer class=\"foot wrap\"><p>Ngân hàng {} câu, sắp theo 6 chương của giáo trình Kinh tế chính trị Mác – Lênin (Bộ GD&amp;ĐT): \
          {} câu lấy từ bộ “689 câu KTCT” có đáp án khoanh sẵn và {} câu soạn bổ sung từ tài liệu tóm tắt môn học. \
-         Thêm bộ {} câu ôn giữa kỳ (Ch.1–3) từ file “68 câu hỏi Kinh tế CT”. \
+         Thêm bộ {} câu ôn giữa kỳ (Ch.1–3) từ file “68 câu hỏi Kinh tế CT” và đề thi cuối kỳ soạn theo ma trận đề thi. \
          Đáp án theo tài liệu gốc — nếu thấy câu nào nghi sai, hãy đối chiếu giáo trình.</p></footer>",
         main,
         main - added,
@@ -171,6 +172,23 @@ fn home(app: &App, h: &mut String) {
             a.mode.label(),
             a.answered(),
             a.len()
+        );
+    }
+
+    // Đề thi cuối kỳ
+    let nf = app.bank.final_ids().len();
+    if nf > 0 {
+        let _ = write!(
+            h,
+            "<h2 class=\"sec\">Đề thi cuối kỳ <small>theo ma trận đề thi · {nf} câu trắc nghiệm + 1 câu tự luận</small></h2><div class=\"grid mid\">\
+             <button class=\"card exam-card\" data-act=\"start:ck\"><span class=\"exam-top\"><b>Thi thật</b>{}</span>\
+             <span class=\"big-meta\">{nf} câu · {FINAL_MINUTES} phút</span>\
+             <span>Đếm ngược {FINAL_MINUTES} phút, nộp bài mới xem đáp án. Sau khi nộp có câu tự luận ({ESSAY_POINTS} điểm) kèm đáp án từ khóa.</span></button>\
+             <button class=\"card quick\" data-act=\"start:ck-lt\"><span class=\"exam-top\"><b>Luyện tập</b>{}</span>\
+             <span class=\"big-meta\">{nf} câu · không giới hạn thời gian</span>\
+             <span>Chọn xong thấy ngay đáp án đúng. Câu hỏi và đáp án xáo trộn mỗi lần làm.</span></button></div>",
+            best_badge(app, "ck"),
+            best_badge(app, "ck-lt"),
         );
     }
 
@@ -351,6 +369,13 @@ fn option_list(item: &Item, chosen: Option<usize>, reveal: bool, clickable: bool
 
 fn question_tags(app: &App, item: &Item) -> String {
     let q = &app.bank.questions[item.qid];
+    if q.final_exam {
+        return format!(
+            "<span class=\"qsrc\"><span class=\"chip\">Chương {}</span><span class=\"chip ck\">Đề cuối kỳ</span><span>Câu {} trong đề</span></span>",
+            q.chapter,
+            app.bank.final_no(item.qid).unwrap_or(0)
+        );
+    }
     if q.set88 {
         return format!(
             "<span class=\"qsrc\"><span class=\"chip\">Chương {}</span><span class=\"chip b88\">Bộ 88 câu</span><span>{}</span></span>",
@@ -511,6 +536,17 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
         clock(a.elapsed_s(app.now_ms)),
     );
 
+    if matches!(a.kind, TestKind::Final(_)) {
+        let _ = write!(
+            h,
+            "<p class=\"r-note ck\">Phần trắc nghiệm: {c}/{} câu đúng = <b>{}/{} điểm</b> (thang 100 của đề, chưa tính câu tự luận {} điểm).</p>",
+            a.len(),
+            c * MCQ_POINTS,
+            a.len() * MCQ_POINTS,
+            ESSAY_POINTS
+        );
+    }
+
     let rows = by_chapter(app, a);
     if rows.len() > 1 {
         h.push_str("<table class=\"bych\"><thead><tr><th>Chương</th><th>Đúng</th><th>Tỷ lệ</th><th>Đánh giá</th></tr></thead><tbody>");
@@ -536,13 +572,35 @@ fn result(app: &App, a: &Attempt, h: &mut String) {
         h,
         "<div class=\"r-btns\">{}<button class=\"btn\" data-act=\"review:all\">Xem lại toàn bộ</button>\
          <button class=\"btn\" data-act=\"retry\">Làm lại (xáo trộn lại)</button>\
-         <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div></section>",
+         <button class=\"btn ghost\" data-act=\"home\">Về trang chủ</button></div></section>{}",
         if w + blank > 0 {
             "<button class=\"btn primary\" data-act=\"review:wrong\">Xem câu sai &amp; bỏ trống</button>"
         } else {
             ""
-        }
+        },
+        if matches!(a.kind, TestKind::Final(_)) { essay_block() } else { String::new() }
     );
+}
+
+/// Câu tự luận của đề cuối kỳ: đề bài + đáp án từ khóa (ẩn, bấm để xem).
+fn essay_block() -> String {
+    let mut h = String::new();
+    let _ = write!(
+        h,
+        "<section class=\"essay\"><h3>Phần tự luận · Câu 36 ({ESSAY_POINTS} điểm, 30 phút)</h3>\
+         <p class=\"stem\">{}</p><p class=\"muted\">{}</p>\
+         <p>Hãy tự viết bài ra giấy trong 30 phút, rồi mở đáp án để tự chấm theo từ khóa.</p>\
+         <details><summary>Xem đáp án từ khóa và thang điểm</summary>\
+         <p class=\"muted\">Đủ điểm một ý khi nêu đúng từ khóa và có phân tích; chỉ liệt kê từ khóa được tối đa một nửa số điểm của ý.</p>\
+         <table class=\"bych rubric\"><thead><tr><th>Ý</th><th>Từ khóa cần đạt</th><th>Điểm</th></tr></thead><tbody>",
+        esc(ESSAY_PROMPT),
+        esc(ESSAY_SOURCE)
+    );
+    for (title, kw, pts) in ESSAY_RUBRIC {
+        let _ = write!(h, "<tr><td><b>{}</b></td><td>{}</td><td>{pts}</td></tr>", esc(title), esc(kw));
+    }
+    let _ = write!(h, "<tr><td><b>Tổng</b></td><td></td><td><b>{ESSAY_POINTS}</b></td></tr></tbody></table></details></section>");
+    h
 }
 
 fn review(app: &App, a: &Attempt, h: &mut String) {
@@ -617,6 +675,13 @@ mod tests {
         let home = render(&app);
         assert!(home.contains("Kiểm tra giữa kỳ") && home.contains("data-act=\"start:t7\""));
         assert!(home.contains("data-act=\"start:q\"") && home.contains("data-act=\"start:b88-2\"") && home.contains("Phần Ch.2–3"));
+        assert!(home.contains("data-act=\"start:ck\"") && home.contains("data-act=\"start:ck-lt\""));
+        app.dispatch("start:ck", 0.1);
+        assert!(render(&app).contains("Đề cuối kỳ") && render(&app).contains("40:00"));
+        app.dispatch("confirm_submit", 0.2);
+        let ck = render(&app);
+        assert!(ck.contains("Câu 36") && ck.contains("Xem đáp án từ khóa") && ck.contains("/70 điểm"));
+        app.dispatch("home", 0.3);
         app.dispatch("start:q88", 0.5);
         let qq = render(&app);
         assert!(qq.contains("Câu 1/10") && qq.contains("Bộ 88 câu") && qq.contains("10:00"));

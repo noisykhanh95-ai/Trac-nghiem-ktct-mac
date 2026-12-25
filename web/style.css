@@ -231,3 +231,13 @@ kbd { font: 12px/1 ui-monospace, Consolas, monospace; background: #f1ede5; borde
 .big-meta { font-size: 15px; font-weight: 700; color: var(--ink); }
 .card.quick span, .card.exam-card span { font-size: 14px; color: var(--ink-2); }
 .chip.b88 { background: #e7eef9; color: var(--blue); }
+
+/* ---------- Đề thi cuối kỳ ---------- */
+.chip.ck { background: #fbe9e7; color: var(--brand); }
+.r-note.ck { color: var(--ink); font-weight: 500; }
+.essay { margin: 22px auto 0; max-width: 820px; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--brand); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; }
+.essay h3 { margin: 0 0 6px; color: var(--brand); }
+.essay details { margin-top: 10px; }
+.essay summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 6px 0; }
+.rubric td { vertical-align: top; line-height: 1.5; }
+.rubric td:last-child { text-align: center; font-weight: 700; white-space: nowrap; }

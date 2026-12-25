@@ -26,6 +26,8 @@ pub struct Question {
     pub added: bool,
     /// `true` nếu thuộc bộ 88 câu ôn tập giữa kỳ (bộ đề riêng, không trộn vào đề theo chương).
     pub set88: bool,
+    /// `true` nếu thuộc đề thi cuối kỳ (35 câu trắc nghiệm theo ma trận; bộ đề riêng).
+    pub final_exam: bool,
     pub stem: String,
     pub options: Vec<String>,
     /// Chỉ số (0-based) của phương án đúng.
@@ -51,17 +53,25 @@ impl Bank {
         self.questions
             .iter()
             .enumerate()
-            .filter(|(_, q)| q.chapter == ch && !q.set88)
+            .filter(|(_, q)| q.chapter == ch && !q.set88 && !q.final_exam)
             .map(|(i, _)| i)
             .collect()
     }
     /// Số câu của ngân hàng chính.
     pub fn main_len(&self) -> usize {
-        self.questions.iter().filter(|q| !q.set88).count()
+        self.questions.iter().filter(|q| !q.set88 && !q.final_exam).count()
     }
     /// Chỉ số các câu của bộ 88 câu, theo đúng thứ tự gốc.
     pub fn set88_ids(&self) -> Vec<usize> {
         self.questions.iter().enumerate().filter(|(_, q)| q.set88).map(|(i, _)| i).collect()
+    }
+    /// Chỉ số các câu của đề thi cuối kỳ, theo đúng thứ tự trong đề.
+    pub fn final_ids(&self) -> Vec<usize> {
+        self.questions.iter().enumerate().filter(|(_, q)| q.final_exam).map(|(i, _)| i).collect()
+    }
+    /// Số thứ tự của câu trong đề thi cuối kỳ (1-based).
+    pub fn final_no(&self, qid: usize) -> Option<usize> {
+        self.final_ids().iter().position(|&i| i == qid).map(|p| p + 1)
     }
     /// Nhãn vị trí gốc của câu trong bộ 88 câu, ví dụ "Phần Ch.1 · câu 4".
     pub fn set88_label(&self, qid: usize) -> Option<String> {
@@ -103,6 +113,7 @@ enum Source {
     Original,
     Added,
     Set88,
+    Final,
 }
 
 struct Pending {
@@ -128,6 +139,7 @@ fn finish(bank: &mut Bank, cur: Option<Pending>, chapter: u8, source: Source) ->
             chapter,
             added: source == Source::Added,
             set88: source == Source::Set88,
+            final_exam: source == Source::Final,
             stem: p.stem,
             options: p.options,
             answer: p.correct[0],
@@ -163,6 +175,7 @@ pub fn parse_bank(src: &str) -> Result<Bank, String> {
             source = match rest.trim() {
                 "bo-sung" => Source::Added,
                 "bo-88" => Source::Set88,
+                "cuoi-ky" => Source::Final,
                 _ => Source::Original,
             };
             continue;
@@ -224,6 +237,9 @@ mod tests {
         let b = parse_bank(crate::BANK_SRC).expect("ngân hàng hợp lệ");
         assert!(b.main_len() >= 999);
         assert_eq!(b.set88_ids().len(), 88);
+        assert_eq!(b.final_ids().len(), 35);
+        assert_eq!(b.final_no(b.final_ids()[15]), Some(16));
+        assert!(b.final_ids().iter().all(|&i| !b.questions[i].set88 && !b.questions[i].added));
         assert_eq!(b.set88_label(b.set88_ids()[3]).as_deref(), Some("Phần Ch.1 · câu 4"));
         assert_eq!(b.set88_label(b.set88_ids()[87]).as_deref(), Some("Phần Ch.2–3 · câu 68"));
         assert!(b.set88_ids()[..SET88_PART1].iter().all(|&i| b.questions[i].chapter == 1));

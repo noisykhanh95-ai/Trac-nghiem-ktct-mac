@@ -6573,3 +6573,239 @@ a. Cho vay là cách nhanh nhất mang lại GTTD
 b. Không tham gia SX nhưng nó vẫn tạo ra GTTD
 *c. Quá trình vận động của nó gây lầm tưởng là tiền đẻ ra tiền
 d. Nó mang lại quyền lực đặc biệt cho người nắm giữ tiền tệ
+
+# ---- Đề thi cuối kỳ (35 câu trắc nghiệm) soạn theo ma trận đề thi và đề mẫu môn KTCT; câu tự luận nằm trong src/final_exam.rs.
+
+@chuong 1 Đối tượng, phương pháp nghiên cứu và chức năng của KTCT Mác - Lênin
+@nguon cuoi-ky
+
+Câu 1088. Ai là người đầu tiên đề xuất thuật ngữ "kinh tế chính trị" (năm 1615) trong tác phẩm "Chuyên luận về kinh tế chính trị"?
+a. W. Petty
+*b. A. Montchretien
+c. A. Smith
+d. F. Quesnay
+
+Câu 1089. Phương pháp nào được kinh tế chính trị Mác – Lênin sử dụng như phương pháp nghiên cứu chủ yếu?
+a. Phương pháp thực nghiệm trong phòng thí nghiệm
+b. Phương pháp điều tra xã hội học
+*c. Phương pháp trừu tượng hóa khoa học
+d. Phương pháp mô hình hóa toán học
+
+Câu 1090. Chức năng nào của kinh tế chính trị Mác – Lênin giúp người học và nhà hoạch định chính sách hình thành năng lực vận dụng các quy luật kinh tế vào hoạt động kinh tế, quản trị quốc gia?
+*a. Chức năng thực tiễn
+b. Chức năng nhận thức
+c. Chức năng tư tưởng
+d. Chức năng phương pháp luận
+
+@chuong 2 Hàng hóa, thị trường và vai trò của các chủ thể tham gia thị trường
+@nguon cuoi-ky
+
+Câu 1091. Điều kiện nào được coi là "điều kiện đủ" để sản xuất hàng hóa ra đời và tồn tại?
+a. Phân công lao động xã hội
+b. Sự xuất hiện của tiền tệ
+c. Sự phát triển của lực lượng sản xuất
+*d. Sự tách biệt về mặt kinh tế giữa các chủ thể sản xuất
+
+Câu 1092. Khi các điều kiện khác không đổi, nhân tố nào KHÔNG làm thay đổi lượng giá trị của một đơn vị hàng hóa?
+a. Năng suất lao động
+b. Tính chất phức tạp hay giản đơn của lao động
+*c. Cường độ lao động
+d. Trình độ khéo léo trung bình của người lao động
+
+Câu 1093. Khi thực hiện chức năng phương tiện cất trữ, tiền phải đáp ứng yêu cầu nào?
+a. Chỉ cần là tiền giấy do nhà nước phát hành
+*b. Phải là tiền có đủ giá trị như tiền vàng, tiền bạc
+c. Chỉ cần là tiền ghi sổ, tiền điện tử
+d. Chỉ cần một lượng vàng tưởng tượng
+
+Câu 1094. Phương án nào KHÔNG PHẢI là khuyết tật của nền kinh tế thị trường?
+a. Luôn tiềm ẩn những rủi ro khủng hoảng
+b. Không tự khắc phục được xu hướng cạn kiệt tài nguyên, suy thoái môi trường
+c. Không tự khắc phục được hiện tượng phân hóa sâu sắc trong xã hội
+*d. Luôn tạo ra động lực cho sự sáng tạo của các chủ thể kinh tế
+
+Câu 1095. Theo giáo trình, yếu tố nào quyết định sự phát triển bền vững của người sản xuất?
+*a. Sức mua của người tiêu dùng
+b. Sự hỗ trợ của nhà nước
+c. Quy mô vốn của doanh nghiệp
+d. Hoạt động của các chủ thể trung gian
+
+Câu 1096. Năm trước giá cà phê tăng cao, nhiều hộ ở Tây Nguyên mở rộng diện tích trồng cà phê. Năm sau sản lượng tăng mạnh, cung vượt cầu, giá bán xuống thấp hơn giá trị. Hiện tượng giá xuống thấp hơn giá trị phản ánh tác động trực tiếp của quy luật nào?
+a. Quy luật lưu thông tiền tệ
+b. Quy luật giá trị thặng dư
+*c. Quy luật cung – cầu
+d. Quy luật tích lũy tư bản
+
+Câu 1097. Một doanh nghiệp may đầu tư dây chuyền tự động, thời gian lao động cá biệt thấp hơn thời gian lao động xã hội cần thiết nên thu lãi cao khi bán theo giá thị trường. Các doanh nghiệp khác buộc phải đổi mới công nghệ theo. Đây là biểu hiện tác động nào của quy luật giá trị?
+a. Điều tiết hàng hóa từ nơi giá thấp đến nơi giá cao
+*b. Kích thích cải tiến kỹ thuật, hợp lý hóa sản xuất, tăng năng suất lao động
+c. Phân hóa người sản xuất thành người giàu, người nghèo
+d. Buộc nhà nước phải quy định giá bán
+
+Câu 1098. Tổng giá cả hàng hóa đưa ra lưu thông trong năm tăng 10%, tốc độ lưu thông của tiền không đổi. Để tuân thủ quy luật lưu thông tiền tệ, khối lượng tiền cần thiết cho lưu thông phải thay đổi thế nào?
+*a. Tăng 10%
+b. Giảm 10%
+c. Giữ nguyên
+d. Tăng 20%
+
+@chuong 3 Giá trị thặng dư trong nền kinh tế thị trường
+@nguon cuoi-ky
+
+Câu 1099. Giá trị của hàng hóa sức lao động do những bộ phận nào hợp thành?
+a. Giá trị tư liệu sinh hoạt vật chất và tinh thần cần thiết để tái sản xuất sức lao động
+b. Phí tổn đào tạo người lao động
+c. Giá trị tư liệu sinh hoạt cần thiết để nuôi con của người lao động
+*d. Cả a, b và c
+
+Câu 1100. C. Mác chia tư bản thành tư bản bất biến (c) và tư bản khả biến (v) căn cứ vào đâu?
+a. Phương thức chu chuyển giá trị vào sản phẩm
+*b. Vai trò của từng bộ phận trong quá trình tạo ra giá trị thặng dư
+c. Hình thái tồn tại vật chất của tư bản
+d. Tốc độ chu chuyển của tư bản
+
+Câu 1101. Một công ty kéo dài ca làm việc từ 8 giờ lên 10 giờ mỗi ngày, tiền công và giá trị sức lao động không đổi. Công ty đang áp dụng phương pháp sản xuất giá trị thặng dư nào?
+*a. Giá trị thặng dư tuyệt đối
+b. Giá trị thặng dư tương đối
+c. Giá trị thặng dư siêu ngạch
+d. Lợi nhuận độc quyền cao
+
+Câu 1102. Từ lý luận về hàng hóa sức lao động và lao động phức tạp, sinh viên cần rút ra trách nhiệm gì để nâng cao chất lượng sức lao động của bản thân?
+a. Chỉ cần có bằng cấp, không cần rèn luyện kỹ năng
+b. Chấp nhận mọi mức tiền công để có việc làm sớm
+*c. Chủ động học tập, nâng cao trình độ chuyên môn, kỹ năng để lao động có tính phức tạp cao hơn, đáp ứng yêu cầu thị trường sức lao động
+d. Chỉ tập trung làm thêm để tích lũy thu nhập trong khi học
+
+Câu 1103. Một nhà tư bản ứng trước 600.000 USD, cấu tạo hữu cơ c/v = 4/1, tỷ suất giá trị thặng dư m' = 200%. Tỷ suất lợi nhuận p' là bao nhiêu?
+*a. 40%
+b. 200%
+c. 50%
+d. 28,6%
+
+Câu 1104. Khi các yếu tố khác không đổi, nhân tố nào KHÔNG làm tăng quy mô tích lũy tư bản?
+a. Nâng cao tỷ suất giá trị thặng dư
+b. Nâng cao năng suất lao động xã hội
+c. Tăng chênh lệch giữa tư bản sử dụng và tư bản tiêu dùng
+*d. Giảm đại lượng tư bản ứng trước
+
+Câu 1105. Chi phí sản xuất tư bản chủ nghĩa (k) được xác định bằng:
+a. c + v + m
+*b. c + v
+c. v + m
+d. c + m
+
+Câu 1106. Lợi tức trong chủ nghĩa tư bản là:
+a. Toàn bộ giá trị thặng dư do công nhân tạo ra
+b. Phần lợi nhuận siêu ngạch của nhà tư bản công nghiệp
+*c. Một phần của lợi nhuận bình quân mà người đi vay phải trả cho người cho vay
+d. Khoản tiền địa chủ thu được khi cho thuê ruộng đất
+
+Câu 1107. Địa tô chênh lệch I là địa tô thu được trên loại ruộng đất nào?
+*a. Ruộng đất tốt, độ màu mỡ cao, điều kiện tự nhiên thuận lợi
+b. Ruộng đất đã được đầu tư thâm canh, làm tăng độ màu mỡ
+c. Ruộng đất xấu nhất
+d. Mọi loại ruộng đất, kể cả ruộng đất xấu nhất
+
+@chuong 4 Cạnh tranh và độc quyền trong nền kinh tế thị trường
+@nguon cuoi-ky
+
+Câu 1108. Theo giáo trình, độc quyền hình thành do những nguyên nhân nào?
+a. Sự phát triển của lực lượng sản xuất
+b. Cạnh tranh gay gắt
+c. Khủng hoảng và sự phát triển của hệ thống tín dụng
+*d. Cả a, b và c
+
+Câu 1109. Sự xuất hiện của độc quyền tác động đến cạnh tranh như thế nào?
+a. Thủ tiêu hoàn toàn cạnh tranh
+*b. Không thủ tiêu cạnh tranh mà làm cho cạnh tranh đa dạng, gay gắt hơn
+c. Chỉ còn cạnh tranh giữa các doanh nghiệp nhỏ
+d. Chỉ còn cạnh tranh trên thị trường quốc tế
+
+Câu 1110. Hình thức tổ chức độc quyền nào mà các xí nghiệp tham gia vẫn giữ độc lập về sản xuất, chỉ mất độc lập về lưu thông hàng hóa?
+a. Cartel
+b. Trust
+*c. Syndicate
+d. Consortium
+
+Câu 1111. Ở nhiều nước tư bản phát triển, một nhóm nhỏ dân cư nắm giữ phần lớn của cải xã hội, khoảng cách giàu nghèo ngày càng sâu sắc. Hiện tượng này minh chứng cho nội dung nào trong lý luận về vai trò lịch sử của chủ nghĩa tư bản?
+a. Chủ nghĩa tư bản thúc đẩy lực lượng sản xuất phát triển nhanh
+b. Chủ nghĩa tư bản chuyển nền sản xuất nhỏ thành sản xuất lớn hiện đại
+c. Chủ nghĩa tư bản thực hiện xã hội hóa sản xuất
+*d. Những giới hạn phát triển của chủ nghĩa tư bản
+
+@chuong 5 Kinh tế thị trường định hướng XHCN và các quan hệ lợi ích kinh tế ở Việt Nam
+@nguon cuoi-ky
+
+Câu 1112. Trong nền kinh tế thị trường định hướng xã hội chủ nghĩa ở Việt Nam, thành phần kinh tế nào giữ vai trò chủ đạo?
+*a. Kinh tế nhà nước
+b. Kinh tế tư nhân
+c. Kinh tế tập thể
+d. Kinh tế có vốn đầu tư nước ngoài
+
+Câu 1113. Đặc trưng về quan hệ quản lý của nền kinh tế thị trường định hướng xã hội chủ nghĩa ở Việt Nam là:
+a. Thị trường tự điều tiết hoàn toàn, nhà nước không can thiệp
+*b. Nhà nước pháp quyền xã hội chủ nghĩa quản lý, dưới sự lãnh đạo của Đảng Cộng sản Việt Nam, sự làm chủ và giám sát của nhân dân
+c. Các tập đoàn kinh tế lớn quản lý nền kinh tế
+d. Các tổ chức quốc tế định hướng nền kinh tế
+
+Câu 1114. Lợi ích kinh tế là:
+a. Lợi ích tinh thần của con người
+b. Lợi ích chính trị của một giai cấp
+*c. Lợi ích vật chất, lợi ích thu được khi thực hiện các hoạt động kinh tế của con người
+d. Mọi mong muốn chủ quan của con người
+
+Câu 1115. Trong các hình thức lợi ích kinh tế, lợi ích nào là cơ sở, nền tảng của các lợi ích khác?
+*a. Lợi ích cá nhân
+b. Lợi ích nhóm
+c. Lợi ích tập thể
+d. Lợi ích xã hội
+
+@chuong 6 Công nghiệp hóa, hiện đại hóa và hội nhập kinh tế quốc tế của Việt Nam
+@nguon cuoi-ky
+
+Câu 1116. Cách mạng công nghiệp lần thứ nhất khởi phát từ nước nào?
+a. Pháp
+*b. Anh
+c. Đức
+d. Mỹ
+
+Câu 1117. Thuật ngữ "Cách mạng công nghiệp lần thứ tư" được đề cập lần đầu tiên tại đâu?
+a. Diễn đàn Kinh tế thế giới Davos năm 2016
+b. Hội nghị APEC năm 2017
+c. Hội nghị Liên hợp quốc năm 2000
+*d. Hội chợ triển lãm công nghệ Hannover (CHLB Đức) năm 2011
+
+Câu 1118. Đối với các nước kém phát triển, trình độ kỹ thuật công nghệ còn lạc hậu, nhiệm vụ trọng tâm của công nghiệp hóa là gì?
+*a. Thực hiện cơ khí hóa, thay lao động thủ công bằng lao động sử dụng máy móc
+b. Phát triển ngay trí tuệ nhân tạo ở mọi ngành
+c. Chuyển toàn bộ lao động sang khu vực dịch vụ
+d. Giảm đầu tư cho công nghiệp
+
+Câu 1119. Chuyển dịch cơ cấu ngành kinh tế theo hướng hiện đại, hiệu quả trong công nghiệp hóa, hiện đại hóa là quá trình:
+a. Tăng tỷ trọng nông nghiệp, giảm tỷ trọng công nghiệp
+b. Giữ nguyên tỷ trọng các ngành
+*c. Tăng tỷ trọng công nghiệp và dịch vụ, giảm tỷ trọng nông nghiệp trong GDP
+d. Tăng tỷ trọng nông nghiệp và dịch vụ, giảm tỷ trọng công nghiệp
+
+Câu 1120. Trong tiến trình hội nhập kinh tế quốc tế của Việt Nam, lực lượng nòng cốt là:
+a. Các tổ chức quốc tế
+*b. Doanh nghiệp và đội ngũ doanh nhân
+c. Các nhà đầu tư nước ngoài
+d. Các trường đại học
+
+@chuong 5 Kinh tế thị trường định hướng XHCN và các quan hệ lợi ích kinh tế ở Việt Nam
+@nguon cuoi-ky
+
+Câu 1121. Nhà nước quy định mức lương tối thiểu vùng và chế độ bảo hiểm xã hội bắt buộc, đồng thời bảo đảm quyền tự chủ kinh doanh của doanh nghiệp. Chính sách này chủ yếu nhằm hài hòa quan hệ lợi ích kinh tế nào?
+a. Quan hệ lợi ích giữa những người sử dụng lao động với nhau
+b. Quan hệ lợi ích giữa các quốc gia
+c. Quan hệ lợi ích giữa những người lao động với nhau
+*d. Quan hệ lợi ích giữa người lao động và người sử dụng lao động
+
+@chuong 6 Công nghiệp hóa, hiện đại hóa và hội nhập kinh tế quốc tế của Việt Nam
+@nguon cuoi-ky
+
+Câu 1122. Sau khi các hiệp định thương mại tự do thế hệ mới có hiệu lực, hàng nhập khẩu giá rẻ, chất lượng cao vào Việt Nam nhiều hơn; một số doanh nghiệp trong nước sức cạnh tranh yếu bị thu hẹp sản xuất, thậm chí phá sản. Hiện tượng này phản ánh điều gì?
+a. Tác động tích cực của hội nhập: mở rộng thị trường xuất khẩu
+b. Hội nhập không ảnh hưởng đến doanh nghiệp trong nước
+*c. Tác động tiêu cực của hội nhập: cạnh tranh gay gắt khiến doanh nghiệp yếu gặp khó khăn
+d. Nhà nước cần đóng cửa thị trường để bảo vệ doanh nghiệp

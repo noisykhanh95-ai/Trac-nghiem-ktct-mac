@@ -38,6 +38,8 @@ pub enum TestKind {
     Set88(u8),
     /// Đề nhanh 10 câu / 10 phút: 0 = trộn Ch.1–3 (ngân hàng + bộ 88 câu), 1 = chỉ từ bộ 88 câu.
     Quick(u8),
+    /// Đề thi cuối kỳ (35 câu trắc nghiệm): 0 = thi thật 40 phút, 1 = luyện tập (xem đáp án ngay).
+    Final(u8),
 }
 
 impl TestKind {
@@ -51,6 +53,8 @@ impl TestKind {
             TestKind::Set88(p) => format!("b88-{p}"),
             TestKind::Quick(0) => "q".into(),
             TestKind::Quick(_) => "q88".into(),
+            TestKind::Final(0) => "ck".into(),
+            TestKind::Final(_) => "ck-lt".into(),
         }
     }
     pub fn chapters(&self) -> Vec<u8> {
@@ -60,7 +64,7 @@ impl TestKind {
             TestKind::Midterm | TestKind::Quick(_) => MIDTERM.to_vec(),
             TestKind::Set88(1) => vec![1],
             TestKind::Set88(_) => vec![1, 2, 3],
-            TestKind::Wrong => (1..=CHAPTERS as u8).collect(),
+            TestKind::Wrong | TestKind::Final(_) => (1..=CHAPTERS as u8).collect(),
         }
     }
 }
@@ -256,7 +260,7 @@ impl App {
                     .questions
                     .iter()
                     .enumerate()
-                    .filter(|(_, q)| q.chapter == *ch)
+                    .filter(|(_, q)| q.chapter == *ch && !q.final_exam)
                     .map(|(i, _)| i)
                     .collect();
                 ids.extend(rng.sample(&pool, n));
@@ -270,6 +274,7 @@ impl App {
     pub fn minutes_for(kind: &TestKind, len: usize) -> u64 {
         match kind {
             TestKind::Quick(_) => QUICK_MINUTES,
+            TestKind::Final(_) => crate::final_exam::FINAL_MINUTES,
             TestKind::Set88(_) => len as u64, // 1 phút/câu
             _ => EXAM_MINUTES,
         }
@@ -311,6 +316,15 @@ impl App {
                 let title = if *src == 1 { "Đề nhanh 10 câu · từ bộ 88 câu" } else { "Đề nhanh 10 câu · Ch.1–3" };
                 (self.pick_quick(*src, &mut rng), title.to_string())
             }
+            TestKind::Final(v) => {
+                if *v > 1 {
+                    return NO_CHANGE;
+                }
+                let mut ids = self.bank.final_ids();
+                rng.shuffle(&mut ids);
+                let title = if *v == 0 { "Đề thi cuối kỳ · thi thật" } else { "Đề thi cuối kỳ · luyện tập" };
+                (ids, title.to_string())
+            }
             TestKind::Wrong => {
                 let w = self.wrong_ids();
                 if w.is_empty() {
@@ -322,8 +336,8 @@ impl App {
         // Đề giữa kỳ luôn làm như thi thật; bộ 88 câu và đề nhanh 10 câu luôn là luyện tập
         // (chọn xong thấy ngay đáp án đúng) — riêng đề nhanh vẫn đếm ngược 10 phút.
         let mode = match kind {
-            TestKind::Midterm => Mode::Exam,
-            TestKind::Set88(_) | TestKind::Quick(_) => Mode::Practice,
+            TestKind::Midterm | TestKind::Final(0) => Mode::Exam,
+            TestKind::Set88(_) | TestKind::Quick(_) | TestKind::Final(_) => Mode::Practice,
             _ => self.mode,
         };
         let items = self.make_items(&qids, &mut rng);
@@ -525,6 +539,8 @@ impl App {
                     "b88-2" => Some(TestKind::Set88(2)),
                     "q" => Some(TestKind::Quick(0)),
                     "q88" => Some(TestKind::Quick(1)),
+                    "ck" => Some(TestKind::Final(0)),
+                    "ck-lt" => Some(TestKind::Final(1)),
                     a if a.starts_with('t') => a[1..].parse::<usize>().ok().filter(|&k| k >= 1).map(|k| TestKind::Practice(k - 1)),
                     a if a.starts_with('c') => a[1..].parse::<u8>().ok().map(TestKind::Chapter),
                     _ => None,
@@ -736,6 +752,35 @@ mod tests {
     }
 
     #[test]
+    fn final_exam_tests() {
+        let mut a = app();
+        // Thi thật: 35 câu, thi thử 40 phút, thứ tự câu xáo trộn, chỉ lấy câu của đề cuối kỳ
+        assert_eq!(a.dispatch("start:ck", 0.0), RENDER_TOP);
+        let at = a.attempt.as_ref().unwrap();
+        assert_eq!(at.len(), 35);
+        assert_eq!(at.mode, Mode::Exam);
+        assert_eq!(a.timer_text(), "40:00");
+        assert!(at.items.iter().all(|it| a.bank.questions[it.qid].final_exam));
+        let order: Vec<usize> = at.items.iter().map(|it| it.qid).collect();
+        assert_ne!(order, a.bank.final_ids());
+        a.dispatch("home", 0.0);
+        // Luyện tập: xem đáp án ngay, không giới hạn thời gian
+        a.dispatch("mode:e", 0.0);
+        a.dispatch("start:ck-lt", 0.0);
+        let at = a.attempt.as_ref().unwrap();
+        assert_eq!((at.mode, at.deadline_ms), (Mode::Practice, None));
+        a.dispatch("answer:0", 1.0);
+        assert_eq!(a.dispatch("answer:1", 2.0), NO_CHANGE);
+        a.dispatch("home", 0.0);
+        // Câu cuối kỳ không lọt vào đề theo chương / đề nhanh
+        for code in ["c3", "q", "t7"] {
+            a.dispatch(&format!("start:{code}"), 3.0);
+            assert!(a.attempt.as_ref().unwrap().items.iter().all(|it| !a.bank.questions[it.qid].final_exam), "{code}");
+            a.dispatch("home", 0.0);
+        }
+    }
+
+    #[test]
     fn midterm_is_always_exam_mode() {
         let mut a = app();
         assert_eq!(a.mode, Mode::Practice);
@@ -833,7 +878,7 @@ mod tests {
     #[test]
     fn invalid_starts_do_nothing() {
         let mut a = app();
-        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong", "start:b88-3", "start:q2"] {
+        for bad in ["start:t0", "start:t8", "start:c0", "start:c7", "start:xyz", "start:wrong", "start:b88-3", "start:q2", "start:ck-x"] {
             assert_eq!(a.dispatch(bad, 0.0), NO_CHANGE, "{bad}");
         }
     }
