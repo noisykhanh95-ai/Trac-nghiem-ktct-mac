@@ -3,7 +3,7 @@
 use crate::bank::CHAPTERS;
 use crate::final_exam::{ESSAYS, ESSAY_POINTS, FINAL_MINUTES, MATRIX, MCQ_POINTS};
 use crate::quiz::{
-    chapters_label, App, TestKind, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, PRACTICE_SETS, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
+    chapters_label, App, TestKind, Attempt, Item, Screen, EXAM_MINUTES, MIDTERM, QUICK_MINUTES, QUICK_SIZE, TEST_SIZE, WRONG_SIZE,
 };
 use crate::storage::Mode;
 use std::fmt::Write;
@@ -227,49 +227,6 @@ fn home(app: &App, h: &mut String) {
         TEST_SIZE,
         EXAM_MINUTES
     );
-
-    // Bộ 88 câu
-    let n88 = app.bank.set88_ids().len();
-    let p1 = crate::bank::SET88_PART1.min(n88);
-    let _ = write!(
-        h,
-        "<h2 class=\"sec\">Bộ {} câu ôn giữa kỳ <small>luyện tập: chọn xong thấy ngay đáp án đúng · xáo trộn câu và đáp án mỗi lần làm</small></h2>\
-         <div class=\"grid sets\">\
-         <button class=\"card test\" data-act=\"start:b88\"><span class=\"t-num\">Toàn bộ</span><span class=\"t-range\">{} câu · Ch.1–3</span>\
-         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button>\
-         <button class=\"card test\" data-act=\"start:b88-1\"><span class=\"t-num\">Phần Ch.1</span><span class=\"t-range\">{} câu</span>\
-         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button>\
-         <button class=\"card test\" data-act=\"start:b88-2\"><span class=\"t-num\">Phần Ch.2–3</span><span class=\"t-range\">{} câu</span>\
-         <span class=\"t-mix\">Luyện tập · xem đáp án ngay</span>{}</button></div>",
-        n88,
-        n88,
-        best_badge(app, "b88"),
-        p1,
-        best_badge(app, "b88-1"),
-        n88 - p1,
-        best_badge(app, "b88-2")
-    );
-
-    // Đề tự luyện nhiều chương
-    h.push_str("<h2 class=\"sec\">Đề tự luyện <small>mỗi đề gồm từ 2 chương trở lên</small></h2><div class=\"grid sets\">");
-    for (k, set) in PRACTICE_SETS.iter().enumerate() {
-        let per: Vec<String> = crate::quiz::split_even(TEST_SIZE, set.len())
-            .iter()
-            .zip(set.iter())
-            .map(|(n, c)| format!("{n} câu Ch.{c}"))
-            .collect();
-        let _ = write!(
-            h,
-            "<button class=\"card test\" data-act=\"start:t{}\"><span class=\"t-num\">Đề {}</span>\
-             <span class=\"t-range\">{}</span><span class=\"t-mix\">{}</span>{}</button>",
-            k + 1,
-            k + 1,
-            chapters_label(set),
-            per.join(" · "),
-            best_badge(app, &format!("t{}", k + 1))
-        );
-    }
-    h.push_str("</div>");
 
     // Luyện theo chương
     h.push_str("<h2 class=\"sec\">Luyện theo chương</h2><div class=\"grid chapters\">");
@@ -684,8 +641,8 @@ mod tests {
         let bank = parse_bank(crate::BANK_SRC).unwrap();
         let mut app = App::new(bank, Saved::default(), 0.0, 420);
         let home = render(&app);
-        assert!(home.contains("Kiểm tra giữa kỳ") && home.contains("data-act=\"start:t7\""));
-        assert!(home.contains("data-act=\"start:q\"") && home.contains("data-act=\"start:b88-2\"") && home.contains("Phần Ch.2–3"));
+        assert!(home.contains("Kiểm tra giữa kỳ") && !home.contains("data-act=\"start:t7\""));
+        assert!(home.contains("data-act=\"start:q\"") && !home.contains("data-act=\"start:b88-2\""));
         assert!(home.contains("data-act=\"start:ck\"") && home.contains("data-act=\"start:ck-lt\""));
         assert!(home.contains("data-act=\"start:ckr\"") && home.contains("Ch.3: 9"));
         for code in ["ckr", "ckr-lt"] {
